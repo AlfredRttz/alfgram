@@ -2138,11 +2138,11 @@ public class ImageLoader {
         int memoryClass = ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass();
         int maxSize;
         if (canForce8888 = memoryClass >= 192) {
-            maxSize = 30;
+            maxSize = 22;
         } else {
-            maxSize = 15;
+            maxSize = 12;
         }
-        int cacheSize = DEBUG_MODE ? 1 : Math.min(maxSize, memoryClass / 7) * 1024 * 1024;
+        int cacheSize = DEBUG_MODE ? 1 : Math.min(maxSize, memoryClass / 8) * 1024 * 1024;
 
         int commonCacheSize =  DEBUG_MODE ? 1 : (int) (cacheSize * 0.8f);
         int smallImagesCacheSize =   DEBUG_MODE ? 1 : (int) (cacheSize * 0.2f);
@@ -2160,9 +2160,9 @@ public class ImageLoader {
                 }
                 final Integer count = bitmapUseCounts.get(key);
                 if (count == null || count == 0) {
-                    Bitmap b = oldValue.getBitmap();
-                    if (!b.isRecycled()) {
-                        ArrayList<Bitmap> bitmapToRecycle = new ArrayList<>();
+                    Bitmap b = oldValue != null ? oldValue.getBitmap() : null;
+                    if (b != null && !b.isRecycled()) {
+                        ArrayList<Bitmap> bitmapToRecycle = new ArrayList<>(1);
                         bitmapToRecycle.add(b);
                         AndroidUtilities.recycleBitmaps(bitmapToRecycle);
                     }
@@ -2182,9 +2182,9 @@ public class ImageLoader {
                 }
                 final Integer count = bitmapUseCounts.get(key);
                 if (count == null || count == 0) {
-                    Bitmap b = oldValue.getBitmap();
-                    if (!b.isRecycled()) {
-                        ArrayList<Bitmap> bitmapToRecycle = new ArrayList<>();
+                    Bitmap b = oldValue != null ? oldValue.getBitmap() : null;
+                    if (b != null && !b.isRecycled()) {
+                        ArrayList<Bitmap> bitmapToRecycle = new ArrayList<>(1);
                         bitmapToRecycle.add(b);
                         AndroidUtilities.recycleBitmaps(bitmapToRecycle);
                     }

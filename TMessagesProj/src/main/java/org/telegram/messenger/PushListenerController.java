@@ -53,10 +53,7 @@ public class PushListenerController {
                 return;
             }
             boolean sendStat = false;
-            if (SharedConfig.pushStringGetTimeStart != 0 && SharedConfig.pushStringGetTimeEnd != 0 && (!SharedConfig.pushStatSent || !TextUtils.equals(SharedConfig.pushString, token))) {
-                sendStat = true;
-                SharedConfig.pushStatSent = false;
-            }
+            // Alfgram: skip push telemetry (TL_help_saveAppLog) to reduce unnecessary network requests
             SharedConfig.pushString = token;
             SharedConfig.pushType = pushType;
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {

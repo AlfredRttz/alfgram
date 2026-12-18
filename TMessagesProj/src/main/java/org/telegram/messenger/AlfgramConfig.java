@@ -10,30 +10,37 @@ public final class AlfgramConfig {
     private static final String KEY_ANTI_DELETE = "anti_delete";
     private static final String KEY_SAVE_RESTRICTED = "save_restricted";
 
+    private static final Object LOCK = new Object();
     private static volatile boolean loaded;
     private static volatile boolean ghostMode = false;
     private static volatile boolean antiDelete = true;
     private static volatile boolean saveRestricted = true;
 
     private static SharedPreferences getPrefs() {
-        if (ApplicationLoader.applicationContext == null) {
+        Context ctx = ApplicationLoader.applicationContext;
+        if (ctx == null) {
             return null;
         }
-        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     public static void ensureLoaded() {
         if (loaded) {
             return;
         }
-        SharedPreferences prefs = getPrefs();
-        if (prefs == null) {
-            return;
+        synchronized (LOCK) {
+            if (loaded) {
+                return;
+            }
+            SharedPreferences prefs = getPrefs();
+            if (prefs == null) {
+                return;
+            }
+            ghostMode = prefs.getBoolean(KEY_GHOST_MODE, false);
+            antiDelete = prefs.getBoolean(KEY_ANTI_DELETE, true);
+            saveRestricted = prefs.getBoolean(KEY_SAVE_RESTRICTED, true);
+            loaded = true;
         }
-        ghostMode = prefs.getBoolean(KEY_GHOST_MODE, false);
-        antiDelete = prefs.getBoolean(KEY_ANTI_DELETE, true);
-        saveRestricted = prefs.getBoolean(KEY_SAVE_RESTRICTED, true);
-        loaded = true;
     }
 
     public static boolean isGhostMode() {
@@ -42,13 +49,15 @@ public final class AlfgramConfig {
     }
 
     public static boolean toggleGhostMode() {
-        ensureLoaded();
-        ghostMode = !ghostMode;
-        SharedPreferences prefs = getPrefs();
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_GHOST_MODE, ghostMode).apply();
+        synchronized (LOCK) {
+            ensureLoaded();
+            ghostMode = !ghostMode;
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit().putBoolean(KEY_GHOST_MODE, ghostMode).apply();
+            }
+            return ghostMode;
         }
-        return ghostMode;
     }
 
     public static boolean isAntiDelete() {
@@ -57,13 +66,15 @@ public final class AlfgramConfig {
     }
 
     public static boolean toggleAntiDelete() {
-        ensureLoaded();
-        antiDelete = !antiDelete;
-        SharedPreferences prefs = getPrefs();
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_ANTI_DELETE, antiDelete).apply();
+        synchronized (LOCK) {
+            ensureLoaded();
+            antiDelete = !antiDelete;
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit().putBoolean(KEY_ANTI_DELETE, antiDelete).apply();
+            }
+            return antiDelete;
         }
-        return antiDelete;
     }
 
     public static boolean isSaveRestricted() {
@@ -72,12 +83,23 @@ public final class AlfgramConfig {
     }
 
     public static boolean toggleSaveRestricted() {
-        ensureLoaded();
-        saveRestricted = !saveRestricted;
-        SharedPreferences prefs = getPrefs();
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_SAVE_RESTRICTED, saveRestricted).apply();
+        synchronized (LOCK) {
+            ensureLoaded();
+            saveRestricted = !saveRestricted;
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit().putBoolean(KEY_SAVE_RESTRICTED, saveRestricted).apply();
+            }
+            return saveRestricted;
         }
-        return saveRestricted;
+    }
+
+    static void resetForTest() {
+        synchronized (LOCK) {
+            loaded = false;
+            ghostMode = false;
+            antiDelete = true;
+            saveRestricted = true;
+        }
     }
 }

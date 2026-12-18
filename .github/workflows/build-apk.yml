@@ -65,6 +65,17 @@ jobs:
             echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > TMessagesProj/config/release.keystore
           fi
 
+      - name: Run Unit Tests
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj:testStandaloneUnitTest \
+            --no-daemon \
+            --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g"
+
       - name: Build Alfgram Standalone APK
         env:
           ABI_FILTER: ${{ inputs.abi_filter || 'arm64-v8a' }}

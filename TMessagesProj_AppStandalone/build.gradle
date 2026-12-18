@@ -66,6 +66,22 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+        resources {
+            excludes += [
+                'META-INF/DEPENDENCIES',
+                'META-INF/LICENSE',
+                'META-INF/LICENSE.txt',
+                'META-INF/NOTICE',
+                'META-INF/NOTICE.txt',
+                'META-INF/AL2.0',
+                'META-INF/LGPL2.1',
+                'META-INF/*.kotlin_module',
+                'META-INF/*.version',
+                'DebugProbesKt.bin',
+                'kotlin/**/*.kotlin_builtins',
+                '**/*.proto'
+            ]
+        }
     }
 
     buildTypes {
