@@ -33,6 +33,7 @@ public class AlfgramConfigTest {
         assertFalse(AlfgramConfig.isHidePhoneNumber());
         assertTrue(AlfgramConfig.isShowIdAndDc());
         assertFalse(AlfgramConfig.isHideAllChatsTab());
+        assertTrue(AlfgramConfig.isCustomFont());
         assertEquals(AlfgramConfig.DOUBLE_TAP_REACTION, AlfgramConfig.getDoubleTapAction());
 
         assertTrue(AlfgramConfig.toggleGhostMode());
@@ -44,6 +45,7 @@ public class AlfgramConfigTest {
         assertFalse(AlfgramConfig.toggleKeepExpiringMedia());
         assertFalse(AlfgramConfig.toggleHideSimilarChannels());
         assertFalse(AlfgramConfig.toggleShowIdAndDc());
+        assertFalse(AlfgramConfig.toggleCustomFont());
     }
 
     @Test

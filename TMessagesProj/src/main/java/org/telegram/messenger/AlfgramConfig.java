@@ -28,6 +28,7 @@ public final class AlfgramConfig {
     private static final String KEY_SHOW_ID_AND_DC = "show_id_and_dc";
     private static final String KEY_HIDE_ALL_CHATS_TAB = "hide_all_chats_tab";
     private static final String KEY_DOUBLE_TAP_ACTION = "double_tap_action";
+    private static final String KEY_CUSTOM_FONT = "custom_font";
 
     public static final int DOUBLE_TAP_REACTION = 0;
     public static final int DOUBLE_TAP_REPLY = 1;
@@ -59,6 +60,7 @@ public final class AlfgramConfig {
     private static volatile boolean showIdAndDc = true;
     private static volatile boolean hideAllChatsTab = false;
     private static volatile int doubleTapAction = DOUBLE_TAP_REACTION;
+    private static volatile boolean customFont = true;
 
     private static SharedPreferences getPrefs() {
         Context ctx = ApplicationLoader.applicationContext;
@@ -97,6 +99,7 @@ public final class AlfgramConfig {
             showIdAndDc = prefs.getBoolean(KEY_SHOW_ID_AND_DC, true);
             hideAllChatsTab = prefs.getBoolean(KEY_HIDE_ALL_CHATS_TAB, false);
             doubleTapAction = prefs.getInt(KEY_DOUBLE_TAP_ACTION, DOUBLE_TAP_REACTION);
+            customFont = prefs.getBoolean(KEY_CUSTOM_FONT, true);
             loaded = true;
         }
     }
@@ -207,6 +210,11 @@ public final class AlfgramConfig {
     public static boolean isHideAllChatsTab() { ensureLoaded(); return hideAllChatsTab; }
     public static boolean toggleHideAllChatsTab() {
         synchronized (LOCK) { ensureLoaded(); hideAllChatsTab = !hideAllChatsTab; saveBool(KEY_HIDE_ALL_CHATS_TAB, hideAllChatsTab); return hideAllChatsTab; }
+    }
+
+    public static boolean isCustomFont() { ensureLoaded(); return customFont; }
+    public static boolean toggleCustomFont() {
+        synchronized (LOCK) { ensureLoaded(); customFont = !customFont; saveBool(KEY_CUSTOM_FONT, customFont); return customFont; }
     }
 
     public static int getDoubleTapAction() { ensureLoaded(); return doubleTapAction; }
@@ -323,6 +331,7 @@ public final class AlfgramConfig {
             showIdAndDc = true;
             hideAllChatsTab = false;
             doubleTapAction = DOUBLE_TAP_REACTION;
+            customFont = true;
             DELETED_KEYS.clear();
             MESSAGE_TEXT_CACHE.clear();
             ALLOW_READ_ONCE.remove();

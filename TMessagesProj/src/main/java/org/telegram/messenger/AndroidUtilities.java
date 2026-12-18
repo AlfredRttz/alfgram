@@ -2518,7 +2518,25 @@ public class AndroidUtilities {
         return result;
     }
 
+    public static void clearTypefaceCache() {
+        synchronized (typefaceCache) {
+            typefaceCache.clear();
+        }
+    }
+
     public static Typeface getTypeface(String assetPath) {
+        if (assetPath != null && AlfgramConfig.isCustomFont()
+                && !assetPath.contains("mono")
+                && !assetPath.contains("vazirmatn")
+                && (assetPath.contains("rmedium") || assetPath.contains("rregular") || assetPath.contains("rbold") || assetPath.contains("rextrabold") || assetPath.contains("ritalic"))) {
+            if (assetPath.contains("bold")) {
+                assetPath = "fonts/vazirmatn_bold.ttf";
+            } else if (assetPath.contains("medium")) {
+                assetPath = "fonts/vazirmatn_medium.ttf";
+            } else {
+                assetPath = "fonts/vazirmatn_regular.ttf";
+            }
+        }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {

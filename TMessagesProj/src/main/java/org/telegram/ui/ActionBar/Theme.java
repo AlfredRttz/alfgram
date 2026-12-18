@@ -7739,6 +7739,12 @@ public class Theme {
         synchronized (sync) {
             if (chat_msgTextPaint == null) {
                 chat_msgTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        if (org.telegram.messenger.AlfgramConfig.isCustomFont()) {
+            Typeface alfFont = AndroidUtilities.getTypeface("fonts/vazirmatn_regular.ttf");
+            if (alfFont != null) {
+                chat_msgTextPaint.setTypeface(alfFont);
+            }
+        }
                 chat_msgGameTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                 chat_msgTextPaintEmoji = new TextPaint[6];
                 chat_msgTextPaintOneEmoji = new TextPaint(Paint.ANTI_ALIAS_FLAG);

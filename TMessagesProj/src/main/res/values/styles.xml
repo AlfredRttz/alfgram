@@ -86,6 +86,7 @@
     <!-- TextView -->
 
     <style name="MyTextViewStyle" parent="android:Widget.Holo.Light.TextView">
+        <item name="android:fontFamily">@font/vazirmatn</item>
         <item name="android:hyphenationFrequency">none</item>
     </style>
 

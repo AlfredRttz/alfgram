@@ -795,24 +795,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(UItem.asHeader("Alfgram"));
-        items.add(SettingCell.Factory.of(901, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost Mode", "Hide read receipts, typing, story views & online", AlfgramConfig.isGhostMode() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(902, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_chat, "Anti-Delete", "Keep messages deleted by others with tag", AlfgramConfig.isAntiDelete() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(903, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_data, "Save Restricted", "Allow saving & copying from restricted chats", AlfgramConfig.isSaveRestricted() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(904, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_chat, "Show Seconds", "Show seconds in message timestamps", AlfgramConfig.isShowSeconds() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(905, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_power, "Hide Stories", "Hide stories bar for cleaner & faster UI", AlfgramConfig.isHideStories() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(906, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_folders, "Disable Next Channel", "Stop jumping to next channel on scroll", AlfgramConfig.isDisableNextChannel() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(907, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_sounds, "Confirm Before Call", "Ask confirmation before starting a call", AlfgramConfig.isConfirmCalls() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(908, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, "Edit History", "Keep previous text on edited messages", AlfgramConfig.isEditHistory() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(909, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, "Read on Send", "Mark chat read when you reply in Ghost Mode", AlfgramConfig.isSendReadOnAction() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(910, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_data, "Keep View-Once Media", "Prevent expiring photos/videos from self-destructing", AlfgramConfig.isKeepExpiringMedia() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(911, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_folders, "Hide Similar Channels", "Remove recommended channels section", AlfgramConfig.isHideSimilarChannels() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(912, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_chat, "Forward No-Quote", "Always forward messages without sender name", AlfgramConfig.isForwardNoQuote() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(913, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_sounds, "Disable Proximity Sensor", "Prevent screen-off / earpiece switch on voice notes", AlfgramConfig.isDisableProximity() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(914, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, "Hide Phone Number", "Mask your phone number in Settings & Profile", AlfgramConfig.isHidePhoneNumber() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(915, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_account, "Show ID & DC", "Display numeric ID and DC in profiles", AlfgramConfig.isShowIdAndDc() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(916, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_folders, "Hide All Chats Tab", "Hide All Chats tab when custom folders exist", AlfgramConfig.isHideAllChatsTab() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(917, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_chat, "Double-Tap Action", "Action when double-tapping a message", AlfgramConfig.getDoubleTapActionLabel()));
+        items.add(SettingCell.Factory.of(900, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_privacy, "Alfgram Settings", "Ghost Mode, Anti-Delete, Font & Speed"));
         items.add(UItem.asShadow(null));
 
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
@@ -928,73 +911,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
-            case 901:
-                AlfgramConfig.toggleGhostMode();
-                listView.adapter.update(true);
-                break;
-            case 902:
-                AlfgramConfig.toggleAntiDelete();
-                listView.adapter.update(true);
-                break;
-            case 903:
-                AlfgramConfig.toggleSaveRestricted();
-                listView.adapter.update(true);
-                break;
-            case 904:
-                AlfgramConfig.toggleShowSeconds();
-                listView.adapter.update(true);
-                break;
-            case 905:
-                AlfgramConfig.toggleHideStories();
-                listView.adapter.update(true);
-                break;
-            case 906:
-                AlfgramConfig.toggleDisableNextChannel();
-                listView.adapter.update(true);
-                break;
-            case 907:
-                AlfgramConfig.toggleConfirmCalls();
-                listView.adapter.update(true);
-                break;
-            case 908:
-                AlfgramConfig.toggleEditHistory();
-                listView.adapter.update(true);
-                break;
-            case 909:
-                AlfgramConfig.toggleSendReadOnAction();
-                listView.adapter.update(true);
-                break;
-            case 910:
-                AlfgramConfig.toggleKeepExpiringMedia();
-                listView.adapter.update(true);
-                break;
-            case 911:
-                AlfgramConfig.toggleHideSimilarChannels();
-                listView.adapter.update(true);
-                break;
-            case 912:
-                AlfgramConfig.toggleForwardNoQuote();
-                listView.adapter.update(true);
-                break;
-            case 913:
-                AlfgramConfig.toggleDisableProximity();
-                listView.adapter.update(true);
-                break;
-            case 914:
-                AlfgramConfig.toggleHidePhoneNumber();
-                listView.adapter.update(true);
-                break;
-            case 915:
-                AlfgramConfig.toggleShowIdAndDc();
-                listView.adapter.update(true);
-                break;
-            case 916:
-                AlfgramConfig.toggleHideAllChatsTab();
-                listView.adapter.update(true);
-                break;
-            case 917:
-                AlfgramConfig.cycleDoubleTapAction();
-                listView.adapter.update(true);
+            case 900:
+                presentSettingFragment(new AlfgramSettingsActivity());
                 break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());
