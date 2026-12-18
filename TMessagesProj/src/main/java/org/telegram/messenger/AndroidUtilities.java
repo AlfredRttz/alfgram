@@ -2525,24 +2525,27 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        boolean isItalic = assetPath != null && assetPath.contains("italic");
         if (assetPath != null && AlfgramConfig.isCustomFont()
                 && !assetPath.contains("mono")
                 && !assetPath.contains("vazirmatn")
                 && (assetPath.contains("rmedium") || assetPath.contains("rregular") || assetPath.contains("rbold") || assetPath.contains("rextrabold") || assetPath.contains("ritalic"))) {
-            if (assetPath.contains("bold")) {
+            if (assetPath.contains("bold") || assetPath.contains("medium")) {
                 assetPath = "fonts/vazirmatn_bold.ttf";
-            } else if (assetPath.contains("medium")) {
-                assetPath = "fonts/vazirmatn_medium.ttf";
             } else {
                 assetPath = "fonts/vazirmatn_regular.ttf";
             }
         }
+        String cacheKey = (assetPath != null && isItalic && assetPath.contains("vazirmatn")) ? assetPath + "#italic" : assetPath;
         synchronized (typefaceCache) {
-            if (!typefaceCache.containsKey(assetPath)) {
+            if (!typefaceCache.containsKey(cacheKey)) {
                 try {
                     Typeface t;
                     if (assetPath.contains("vazirmatn")) {
                         t = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), assetPath);
+                        if (isItalic) {
+                            t = Typeface.create(t, Typeface.ITALIC);
+                        }
                     } else if (Build.VERSION.SDK_INT >= 26) {
                         Typeface.Builder builder = new Typeface.Builder(ApplicationLoader.applicationContext.getAssets(), assetPath);
                         if (assetPath.contains("rextrabold")) {
@@ -2558,7 +2561,7 @@ public class AndroidUtilities {
                     } else {
                         t = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), assetPath);
                     }
-                    typefaceCache.put(assetPath, t);
+                    typefaceCache.put(cacheKey, t);
                 } catch (Exception e) {
                     if (BuildVars.LOGS_ENABLED) {
                         FileLog.e("Could not get typeface '" + assetPath + "' because " + e.getMessage());
@@ -2566,7 +2569,7 @@ public class AndroidUtilities {
                     return null;
                 }
             }
-            return typefaceCache.get(assetPath);
+            return typefaceCache.get(cacheKey);
         }
     }
 
@@ -6769,7 +6772,7 @@ public class AndroidUtilities {
                     }
                     break;
             }
-            return formatString("TelegramVersion", R.string.TelegramVersion, String.format(Locale.US, "v%s (%d) %s", pInfo.versionName, code, abi));
+            return String.format(Locale.US, "Alfgram version v%s (%d) %s", pInfo.versionName, code, abi);
         } catch (Exception e) {
             FileLog.e(e);
         }
