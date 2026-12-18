@@ -2247,8 +2247,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (messages == null || messages.isEmpty()) {
             return 0;
         }
-        if (AlfgramConfig.isForwardNoQuote()) {
-            forwardFromMyName = true;
+        if (AlfgramConfig.isForwardNoQuote() && !forwardFromMyName) {
+            return sendMessage(messages, peer, true, hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams);
         }
         int sendResult = 0;
         long myId = getUserConfig().getClientUserId();
