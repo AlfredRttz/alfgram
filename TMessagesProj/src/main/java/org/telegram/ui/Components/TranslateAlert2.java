@@ -404,7 +404,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             return;
         }
 
-        if (org.telegram.messenger.AlfgramConfig.isFreeTranslator() && !UserConfig.getInstance(currentAccount).isPremium()) {
+        if (org.telegram.messenger.AlfgramConfig.isFreeTranslator() && !org.telegram.messenger.UserConfig.getInstance(currentAccount).isPremium()) {
             translateAlt();
             return;
         }
