@@ -797,8 +797,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         items.add(UItem.asHeader("Alfgram"));
         items.add(SettingCell.Factory.of(901, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost Mode", "Hide read receipts, typing, story views & online", AlfgramConfig.isGhostMode() ? "ON" : "OFF"));
-        items.add(SettingCell.Factory.of(902, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_chat, "Anti-Delete", "Keep messages deleted by others", AlfgramConfig.isAntiDelete() ? "ON" : "OFF"));
+        items.add(SettingCell.Factory.of(902, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_chat, "Anti-Delete", "Keep messages deleted by others with tag", AlfgramConfig.isAntiDelete() ? "ON" : "OFF"));
         items.add(SettingCell.Factory.of(903, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_data, "Save Restricted", "Allow saving & copying from restricted chats", AlfgramConfig.isSaveRestricted() ? "ON" : "OFF"));
+        items.add(SettingCell.Factory.of(904, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_chat, "Show Seconds", "Show seconds in message timestamps", AlfgramConfig.isShowSeconds() ? "ON" : "OFF"));
+        items.add(SettingCell.Factory.of(905, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_power, "Hide Stories", "Hide stories bar for cleaner & faster UI", AlfgramConfig.isHideStories() ? "ON" : "OFF"));
+        items.add(SettingCell.Factory.of(906, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_folders, "Disable Next Channel", "Stop jumping to next channel on scroll", AlfgramConfig.isDisableNextChannel() ? "ON" : "OFF"));
+        items.add(SettingCell.Factory.of(907, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_sounds, "Confirm Before Call", "Ask confirmation before starting a call", AlfgramConfig.isConfirmCalls() ? "ON" : "OFF"));
         items.add(UItem.asShadow(null));
 
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
@@ -924,6 +928,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 903:
                 AlfgramConfig.toggleSaveRestricted();
+                listView.adapter.update(true);
+                break;
+            case 904:
+                AlfgramConfig.toggleShowSeconds();
+                listView.adapter.update(true);
+                break;
+            case 905:
+                AlfgramConfig.toggleHideStories();
+                listView.adapter.update(true);
+                break;
+            case 906:
+                AlfgramConfig.toggleDisableNextChannel();
+                listView.adapter.update(true);
+                break;
+            case 907:
+                AlfgramConfig.toggleConfirmCalls();
                 listView.adapter.update(true);
                 break;
             case 1:

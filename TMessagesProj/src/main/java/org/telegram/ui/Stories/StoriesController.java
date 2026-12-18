@@ -282,6 +282,9 @@ public class StoriesController {
     }
 
     public boolean hasStories() {
+        if (AlfgramConfig.isHideStories()) {
+            return false;
+        }
         return (dialogListStories != null && dialogListStories.size() > 0) || hasSelfStories();
     }
 

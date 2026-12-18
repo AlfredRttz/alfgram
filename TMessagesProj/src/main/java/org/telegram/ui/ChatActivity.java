@@ -11842,7 +11842,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void animateToNextChat() {
-        if (pullingDownDrawable == null) {
+        if (org.telegram.messenger.AlfgramConfig.isDisableNextChannel() || pullingDownDrawable == null) {
             return;
         }
         if (isTopic) {
