@@ -1336,7 +1336,7 @@ public class StoriesController {
     }
 
     public boolean markStoryAsRead(TL_stories.PeerStories userStories, TL_stories.StoryItem storyItem, boolean profile) {
-        if (AlfgramConfig.isGhostMode()) {
+        if (AlfgramConfig.shouldBlockStoryRead()) {
             return false;
         }
         if (storyItem == null || userStories == null) {

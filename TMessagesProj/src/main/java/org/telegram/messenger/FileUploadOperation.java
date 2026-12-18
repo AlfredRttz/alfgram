@@ -38,13 +38,14 @@ public class FileUploadOperation {
     private boolean isLastPart;
     private boolean nextPartFirst;
     private int operationGuid;
-    private static final int minUploadChunkSize = 128;
+    private static final int minUploadChunkSize = 64;
     // Big files use the largest part the server accepts: each part costs roughly fixed time on the server.
     private static final int minUploadChunkSizeBig = 512;
     private static final int minUploadChunkSlowNetworkSize = 32;
-    private static final int initialRequestsCount = 8;
+    private static final int initialRequestsCount = 4;
     private static final int initialRequestsSlowNetworkCount = 1;
-    private static final int maxUploadingKBytes = 1024 * 12;
+    private static final int maxUploadingKBytes = 1024 * 2;
+    private static final int maxUploadingKBytesPremium = 1024 * 4;
     private static final int maxUploadingSlowNetworkKBytes = 32;
 
     private int maxRequestsCount;
@@ -336,9 +337,11 @@ public class FileUploadOperation {
                     }
                     uploadChunkSize = chunkSize;
                 }
-                maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
-                // TDLib uploads premium files over 8 sessions.
-                uploadConnectionsCount = ConnectionsManager.UploadConnectionsCountPremium;
+                boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();
+                int uploadLimitKBytes = slowNetwork ? maxUploadingSlowNetworkKBytes : (isPremium ? maxUploadingKBytesPremium : maxUploadingKBytes);
+                maxRequestsCount = Math.max(1, uploadLimitKBytes / uploadChunkSize);
+                // Avoid saturating proxies/non-premium accounts with 8 parallel sessions (prevents FLOOD_WAIT & upload stalls)
+                uploadConnectionsCount = isPremium ? (isBigFile ? 4 : 2) : 2;
 
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);
@@ -683,7 +686,7 @@ public class FileUploadOperation {
                                 if (isEncrypted) {
                                     editor.putString(fileKey + "_ivc", Utilities.bytesToHex(ivToSave));
                                 }
-                                editor.commit();
+                                editor.apply();
                             }
                         } else {
                             UploadCachedResult result = new UploadCachedResult();

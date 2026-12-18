@@ -22,7 +22,11 @@ public class AlfgramSettingsActivity extends UniversalFragment {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Privacy & Ghost"));
-        items.add(SettingsActivity.SettingCell.Factory.of(901, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost Mode", "Hide read receipts, typing, story views & online", AlfgramConfig.isGhostMode() ? "ON" : "OFF"));
+        items.add(SettingsActivity.SettingCell.Factory.of(901, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost Mode", "Master switch for granular Ghost options below", AlfgramConfig.isGhostMode() ? "ON" : "OFF"));
+        items.add(SettingsActivity.SettingCell.Factory.of(919, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost: Don't Read Messages", "Hide read receipts (blue checkmarks)", AlfgramConfig.isGhostDontRead() ? "ON" : "OFF"));
+        items.add(SettingsActivity.SettingCell.Factory.of(920, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost: Don't Read Stories", "View stories without marking them seen", AlfgramConfig.isGhostDontReadStories() ? "ON" : "OFF"));
+        items.add(SettingsActivity.SettingCell.Factory.of(921, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost: Don't Send Typing", "Hide typing/recording status (OFF to send typing)", AlfgramConfig.isGhostDontSendTyping() ? "ON" : "OFF"));
+        items.add(SettingsActivity.SettingCell.Factory.of(922, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost: Stay Offline", "Prevent showing online status while active", AlfgramConfig.isGhostStayOffline() ? "ON" : "OFF"));
         items.add(SettingsActivity.SettingCell.Factory.of(909, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, "Read on Send", "Mark chat read when you reply in Ghost Mode", AlfgramConfig.isSendReadOnAction() ? "ON" : "OFF"));
         items.add(SettingsActivity.SettingCell.Factory.of(902, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_chat, "Anti-Delete", "Keep messages deleted by others with tag", AlfgramConfig.isAntiDelete() ? "ON" : "OFF"));
         items.add(SettingsActivity.SettingCell.Factory.of(908, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, "Edit History", "Keep previous text on edited messages", AlfgramConfig.isEditHistory() ? "ON" : "OFF"));
@@ -43,6 +47,7 @@ public class AlfgramSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Chat & Media"));
+        items.add(SettingsActivity.SettingCell.Factory.of(923, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_language, "Free Message Translator", "Translate messages & chats for free without Premium", AlfgramConfig.isFreeTranslator() ? "ON" : "OFF"));
         items.add(SettingsActivity.SettingCell.Factory.of(912, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_chat, "Forward No-Quote", "Always forward messages without sender name", AlfgramConfig.isForwardNoQuote() ? "ON" : "OFF"));
         items.add(SettingsActivity.SettingCell.Factory.of(917, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_chat, "Double-Tap Action", "Action when double-tapping a message", AlfgramConfig.getDoubleTapActionLabel()));
         items.add(SettingsActivity.SettingCell.Factory.of(913, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_sounds, "Disable Proximity Sensor", "Prevent screen-off / earpiece switch on voice notes", AlfgramConfig.isDisableProximity() ? "ON" : "OFF"));
@@ -78,6 +83,11 @@ public class AlfgramSettingsActivity extends UniversalFragment {
                     );
                 }
                 break;
+            case 919: AlfgramConfig.toggleGhostDontRead(); break;
+            case 920: AlfgramConfig.toggleGhostDontReadStories(); break;
+            case 921: AlfgramConfig.toggleGhostDontSendTyping(); break;
+            case 922: AlfgramConfig.toggleGhostStayOffline(); break;
+            case 923: AlfgramConfig.toggleFreeTranslator(); break;
             default:
                 return;
         }

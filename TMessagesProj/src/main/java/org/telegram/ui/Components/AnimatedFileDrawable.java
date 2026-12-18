@@ -143,7 +143,13 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
     private final BitmapsCache bitmapsCache;
     BitmapsCache.Metadata cacheMetadata;
 
-    private static final ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(8, new ThreadPoolExecutor.DiscardPolicy());
+    private static final ScheduledThreadPoolExecutor executor;
+    static {
+        int poolSize = Math.min(4, Math.max(2, Runtime.getRuntime().availableProcessors() / 2));
+        executor = new ScheduledThreadPoolExecutor(poolSize, new ThreadPoolExecutor.DiscardPolicy());
+        executor.setKeepAliveTime(15, java.util.concurrent.TimeUnit.SECONDS);
+        executor.allowCoreThreadTimeOut(true);
+    }
 
     private final Runnable uiRunnableNoFrame = this::uiRunnableNoFrameImpl;
 

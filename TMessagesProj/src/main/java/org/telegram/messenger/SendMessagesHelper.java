@@ -4456,7 +4456,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         TLRPC.TL_messageMediaToDo todo = sendMessageParams.todo;
         TLRPC.TL_messageMediaInvoice invoice = sendMessageParams.invoice;
         long peer = sendMessageParams.peer;
-        if (peer != 0 && AlfgramConfig.isGhostMode() && AlfgramConfig.isSendReadOnAction()) {
+        if (peer != 0 && AlfgramConfig.shouldBlockRead() && AlfgramConfig.isSendReadOnAction()) {
             final long readPeer = peer;
             AlfgramConfig.runAllowReadOnce(() -> getMessagesController().markDialogAsRead(readPeer, Integer.MAX_VALUE, Integer.MAX_VALUE, 0, false, 0, 0, true, 0));
         }

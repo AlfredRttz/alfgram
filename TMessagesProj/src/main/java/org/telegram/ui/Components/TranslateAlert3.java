@@ -416,6 +416,21 @@ public class TranslateAlert3 extends BottomSheetWithRecyclerListView {
 
                 adapter.update(true);
             });
+        } else if (org.telegram.messenger.AlfgramConfig.isFreeTranslator() && !UserConfig.getInstance(currentAccount).isPremium() && fromText != null && fromText.text != null) {
+            TranslateAlert2.alternativeTranslate(fromText.text, null, to_lang, (resText, rateLimit) -> AndroidUtilities.runOnUIThread(() -> {
+                button.setLoading(false);
+                if (resText == null) {
+                    BulletinFactory.of(topBulletinContainer, resourcesProvider).createErrorBulletin(getString(rateLimit ? R.string.TranslationFailedAlert1 : R.string.TranslationFailedAlert2)).show();
+                    button.setText(getString(R.string.OK));
+                    button.setOnClickListener(v -> dismiss());
+                    return;
+                }
+                TLRPC.TL_textWithEntities resObj = new TLRPC.TL_textWithEntities();
+                resObj.text = resText;
+                translated = MessageObject.formatTextWithEntities(resObj);
+                translatedLoading = false;
+                adapter.update(true);
+            }));
         } else {
 
             final TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();

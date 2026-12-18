@@ -33,7 +33,7 @@ public class DispatchQueuePoolBackground {
                 long currentTime = SystemClock.elapsedRealtime();
                 for (int a = 0; a < queues.size(); a++) {
                     DispatchQueue queue = queues.get(a);
-                    if (queue.getLastTaskTime() < currentTime - 30000) {
+                    if (queue.getLastTaskTime() < currentTime - 15000) {
                         queue.recycle();
                         queues.remove(a);
                         createdCount--;
@@ -42,7 +42,7 @@ public class DispatchQueuePoolBackground {
                 }
             }
             if (!queues.isEmpty() || !busyQueues.isEmpty()) {
-                Utilities.globalQueue.postRunnable(this, 30000);
+                Utilities.globalQueue.postRunnable(this, 15000);
                 cleanupScheduled = true;
             } else {
                 cleanupScheduled = false;

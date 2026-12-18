@@ -64,6 +64,23 @@ public class AlfgramConfigTest {
     public void testSendReadOnActionBypass() {
         AlfgramConfig.toggleGhostMode();
         assertTrue(AlfgramConfig.shouldBlockRead());
+        assertTrue(AlfgramConfig.shouldBlockStoryRead());
+        assertTrue(AlfgramConfig.shouldBlockTyping());
+        assertTrue(AlfgramConfig.shouldStayOffline());
+
+        // Granular Ghost Mode toggles: e.g. allow typing while keeping read/stories blocked
+        assertFalse(AlfgramConfig.toggleGhostDontSendTyping());
+        assertFalse(AlfgramConfig.shouldBlockTyping());
+        assertTrue(AlfgramConfig.shouldBlockRead());
+        assertTrue(AlfgramConfig.shouldBlockStoryRead());
+
+        assertFalse(AlfgramConfig.toggleGhostDontReadStories());
+        assertFalse(AlfgramConfig.shouldBlockStoryRead());
+
+        assertTrue(AlfgramConfig.isFreeTranslator());
+        assertFalse(AlfgramConfig.toggleFreeTranslator());
+        assertFalse(AlfgramConfig.isFreeTranslator());
+
         AtomicBoolean insideBlocked = new AtomicBoolean(true);
         AlfgramConfig.runAllowReadOnce(() -> insideBlocked.set(AlfgramConfig.shouldBlockRead()));
         assertFalse(insideBlocked.get());

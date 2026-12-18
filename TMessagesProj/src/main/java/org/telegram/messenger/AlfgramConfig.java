@@ -29,6 +29,11 @@ public final class AlfgramConfig {
     private static final String KEY_HIDE_ALL_CHATS_TAB = "hide_all_chats_tab";
     private static final String KEY_DOUBLE_TAP_ACTION = "double_tap_action";
     private static final String KEY_CUSTOM_FONT = "custom_font";
+    private static final String KEY_GHOST_DONT_READ = "ghost_dont_read";
+    private static final String KEY_GHOST_DONT_READ_STORIES = "ghost_dont_read_stories";
+    private static final String KEY_GHOST_DONT_SEND_TYPING = "ghost_dont_send_typing";
+    private static final String KEY_GHOST_STAY_OFFLINE = "ghost_stay_offline";
+    private static final String KEY_FREE_TRANSLATOR = "free_translator";
 
     public static final int DOUBLE_TAP_REACTION = 0;
     public static final int DOUBLE_TAP_REPLY = 1;
@@ -61,6 +66,11 @@ public final class AlfgramConfig {
     private static volatile boolean hideAllChatsTab = false;
     private static volatile int doubleTapAction = DOUBLE_TAP_REACTION;
     private static volatile boolean customFont = true;
+    private static volatile boolean ghostDontRead = true;
+    private static volatile boolean ghostDontReadStories = true;
+    private static volatile boolean ghostDontSendTyping = true;
+    private static volatile boolean ghostStayOffline = true;
+    private static volatile boolean freeTranslator = true;
 
     private static SharedPreferences getPrefs() {
         Context ctx = ApplicationLoader.applicationContext;
@@ -100,6 +110,11 @@ public final class AlfgramConfig {
             hideAllChatsTab = prefs.getBoolean(KEY_HIDE_ALL_CHATS_TAB, false);
             doubleTapAction = prefs.getInt(KEY_DOUBLE_TAP_ACTION, DOUBLE_TAP_REACTION);
             customFont = prefs.getBoolean(KEY_CUSTOM_FONT, true);
+            ghostDontRead = prefs.getBoolean(KEY_GHOST_DONT_READ, true);
+            ghostDontReadStories = prefs.getBoolean(KEY_GHOST_DONT_READ_STORIES, true);
+            ghostDontSendTyping = prefs.getBoolean(KEY_GHOST_DONT_SEND_TYPING, true);
+            ghostStayOffline = prefs.getBoolean(KEY_GHOST_STAY_OFFLINE, true);
+            freeTranslator = prefs.getBoolean(KEY_FREE_TRANSLATOR, true);
             loaded = true;
         }
     }
@@ -123,8 +138,45 @@ public final class AlfgramConfig {
         synchronized (LOCK) { ensureLoaded(); ghostMode = !ghostMode; saveBool(KEY_GHOST_MODE, ghostMode); return ghostMode; }
     }
 
+    public static boolean isGhostDontRead() { ensureLoaded(); return ghostDontRead; }
+    public static boolean toggleGhostDontRead() {
+        synchronized (LOCK) { ensureLoaded(); ghostDontRead = !ghostDontRead; saveBool(KEY_GHOST_DONT_READ, ghostDontRead); return ghostDontRead; }
+    }
+
+    public static boolean isGhostDontReadStories() { ensureLoaded(); return ghostDontReadStories; }
+    public static boolean toggleGhostDontReadStories() {
+        synchronized (LOCK) { ensureLoaded(); ghostDontReadStories = !ghostDontReadStories; saveBool(KEY_GHOST_DONT_READ_STORIES, ghostDontReadStories); return ghostDontReadStories; }
+    }
+
+    public static boolean isGhostDontSendTyping() { ensureLoaded(); return ghostDontSendTyping; }
+    public static boolean toggleGhostDontSendTyping() {
+        synchronized (LOCK) { ensureLoaded(); ghostDontSendTyping = !ghostDontSendTyping; saveBool(KEY_GHOST_DONT_SEND_TYPING, ghostDontSendTyping); return ghostDontSendTyping; }
+    }
+
+    public static boolean isGhostStayOffline() { ensureLoaded(); return ghostStayOffline; }
+    public static boolean toggleGhostStayOffline() {
+        synchronized (LOCK) { ensureLoaded(); ghostStayOffline = !ghostStayOffline; saveBool(KEY_GHOST_STAY_OFFLINE, ghostStayOffline); return ghostStayOffline; }
+    }
+
+    public static boolean isFreeTranslator() { ensureLoaded(); return freeTranslator; }
+    public static boolean toggleFreeTranslator() {
+        synchronized (LOCK) { ensureLoaded(); freeTranslator = !freeTranslator; saveBool(KEY_FREE_TRANSLATOR, freeTranslator); return freeTranslator; }
+    }
+
     public static boolean shouldBlockRead() {
-        return isGhostMode() && !Boolean.TRUE.equals(ALLOW_READ_ONCE.get());
+        return isGhostMode() && isGhostDontRead() && !Boolean.TRUE.equals(ALLOW_READ_ONCE.get());
+    }
+
+    public static boolean shouldBlockStoryRead() {
+        return isGhostMode() && isGhostDontReadStories();
+    }
+
+    public static boolean shouldBlockTyping() {
+        return isGhostMode() && isGhostDontSendTyping();
+    }
+
+    public static boolean shouldStayOffline() {
+        return isGhostMode() && isGhostStayOffline();
     }
 
     public static void runAllowReadOnce(Runnable action) {
@@ -332,6 +384,11 @@ public final class AlfgramConfig {
             hideAllChatsTab = false;
             doubleTapAction = DOUBLE_TAP_REACTION;
             customFont = true;
+            ghostDontRead = true;
+            ghostDontReadStories = true;
+            ghostDontSendTyping = true;
+            ghostStayOffline = true;
+            freeTranslator = true;
             DELETED_KEYS.clear();
             MESSAGE_TEXT_CACHE.clear();
             ALLOW_READ_ONCE.remove();
