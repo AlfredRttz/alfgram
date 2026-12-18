@@ -92,6 +92,8 @@ public class FileLoaderPriorityQueue {
         int lastPriority = 0;
         boolean pauseAllNextOperations = false;
         int max = type == TYPE_LARGE ? MessagesController.getInstance(currentAccount).config.largeQueueMaxActiveOperations.get() : MessagesController.getInstance(currentAccount).config.smallQueueMaxActiveOperations.get();
+        // Alfgram speed boost: higher parallel download concurrency per DC
+        max = type == TYPE_LARGE ? Math.max(max, 4) : Math.max(max, 10);
         tmpListOperations.clear();
         // Until the visible story can be shown, other large downloads wait, as they would share its bandwidth.
         FileLoadOperation visibleStory = null;

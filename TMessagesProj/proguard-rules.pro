@@ -99,6 +99,9 @@
     public static int d(...);
     public static int i(...);
 }
+-assumenosideeffects class org.telegram.messenger.FileLog {
+    public static void d(...);
+}
 
 # Use -keep to explicitly keep any other classes shrinking would remove
 #-dontoptimize
