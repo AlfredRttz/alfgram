@@ -96,7 +96,7 @@ public class LiteMode {
         return value;
     }
 
-    private static final long BATTERY_LEVEL_QUERY_INTERVAL = 60 * 1000;
+    private static final long BATTERY_LEVEL_QUERY_INTERVAL = 180 * 1000;
 
     private static volatile int lastBatteryLevel = -1;
     private static volatile long lastBatteryLevelChecked;

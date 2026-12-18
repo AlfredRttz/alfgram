@@ -290,7 +290,7 @@ public class SharedConfig {
     public static boolean recordViaSco = false;
     public static boolean adaptableColorInBrowser = true;
     public static boolean onlyLocalInstantView = false;
-    public static boolean directShare = true;
+    public static boolean directShare = false;
     public static boolean inappCamera = false;
     public static boolean noSoundHintShowed = false;
     public static boolean streamMedia = true;

@@ -431,9 +431,24 @@ public class ApplicationLoader extends Application {
         if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
             return;
         }
-        if (level >= TRIM_MEMORY_BACKGROUND || level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL) {
+        if (level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL) {
             try {
                 ImageLoader.getInstance().clearMemory();
+            } catch (Throwable ignore) {
+            }
+            try {
+                final MessagesStorage storage = MessagesStorage.getInstance(UserConfig.selectedAccount);
+                if (storage != null) {
+                    storage.getStorageQueue().postRunnable(() -> {
+                        try {
+                            org.telegram.SQLite.SQLiteDatabase db = storage.getDatabase();
+                            if (db != null) {
+                                db.executeFast("PRAGMA shrink_memory").stepThis().dispose();
+                            }
+                        } catch (Throwable ignore) {
+                        }
+                    });
+                }
             } catch (Throwable ignore) {
             }
         }

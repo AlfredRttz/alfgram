@@ -70,13 +70,20 @@ public class AlfgramSettingsActivity extends UniversalFragment {
             case 916: AlfgramConfig.toggleHideAllChatsTab(); break;
             case 917: AlfgramConfig.cycleDoubleTapAction(); break;
             case 918:
-                AlfgramConfig.toggleCustomFont();
+                boolean enabled = AlfgramConfig.toggleCustomFont();
                 AndroidUtilities.clearTypefaceCache();
+                if (org.telegram.ui.ActionBar.Theme.chat_msgTextPaint != null) {
+                    org.telegram.ui.ActionBar.Theme.chat_msgTextPaint.setTypeface(
+                            enabled ? AndroidUtilities.getTypeface("fonts/vazirmatn_regular.ttf") : android.graphics.Typeface.DEFAULT
+                    );
+                }
                 break;
             default:
                 return;
         }
-        listView.adapter.update(true);
+        if (listView != null && listView.adapter != null) {
+            listView.adapter.update(true);
+        }
     }
 
     @Override
