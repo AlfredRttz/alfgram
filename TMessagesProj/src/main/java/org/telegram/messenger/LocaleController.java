@@ -1492,6 +1492,12 @@ public class LocaleController {
     // deprecated: String key is no longer necessary
     @Deprecated
     public static String getString(String key, @StringRes int res) {
+        if (res == R.string.AppName || "AppName".equals(key)) {
+            return "Alfgram";
+        }
+        if (res == R.string.AppNameBeta || "AppNameBeta".equals(key)) {
+            return "Alfgram Beta";
+        }
         return getInstance().getStringInternal(key, res);
     }
 

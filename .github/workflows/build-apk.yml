@@ -57,12 +57,30 @@ jobs:
             "ndk;27.2.12479018" \
             "cmake;3.22.1"
 
-      - name: Configure custom signing keystore (optional)
+      - name: Configure Alfgram signing keystore
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
             echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > TMessagesProj/config/release.keystore
+            echo "RELEASE_STORE_PASSWORD=${SIGNING_STORE_PASSWORD:-android}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=${SIGNING_KEY_ALIAS:-androidkey}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=${SIGNING_KEY_PASSWORD:-android}" >> "$GITHUB_ENV"
+          else
+            rm -f TMessagesProj/config/release.keystore
+            keytool -genkeypair -v \
+              -keystore TMessagesProj/config/release.keystore \
+              -storetype PKCS12 \
+              -alias alfgramkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass alfgram2026 -keypass alfgram2026 \
+              -dname "CN=Alfgram, OU=Mobile, O=Alfgram, L=Web, ST=Web, C=US"
+            echo "RELEASE_STORE_PASSWORD=alfgram2026" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=alfgramkey" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=alfgram2026" >> "$GITHUB_ENV"
           fi
 
       - name: Run Unit Tests
@@ -81,9 +99,6 @@ jobs:
           ABI_FILTER: ${{ inputs.abi_filter || 'arm64-v8a' }}
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD || 'android' }}
-          RELEASE_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS || 'androidkey' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD || 'android' }}
         run: |
           chmod +x gradlew
           ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
