@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
+import org.telegram.messenger.AlfgramConfig;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
 import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
@@ -794,6 +795,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        items.add(UItem.asHeader("Alfgram"));
+        items.add(SettingCell.Factory.of(901, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_privacy, "Ghost Mode", "Hide read receipts, typing, story views & online", AlfgramConfig.isGhostMode() ? "ON" : "OFF"));
+        items.add(SettingCell.Factory.of(902, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_chat, "Anti-Delete", "Keep messages deleted by others", AlfgramConfig.isAntiDelete() ? "ON" : "OFF"));
+        items.add(SettingCell.Factory.of(903, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_data, "Save Restricted", "Allow saving & copying from restricted chats", AlfgramConfig.isSaveRestricted() ? "ON" : "OFF"));
+        items.add(UItem.asShadow(null));
+
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
@@ -907,6 +914,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
+            case 901:
+                AlfgramConfig.toggleGhostMode();
+                listView.adapter.update(true);
+                break;
+            case 902:
+                AlfgramConfig.toggleAntiDelete();
+                listView.adapter.update(true);
+                break;
+            case 903:
+                AlfgramConfig.toggleSaveRestricted();
+                listView.adapter.update(true);
+                break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());
                 break;
