@@ -1,4 +1,4 @@
-name: Build Optimized Telegram APK
+name: Build Alfgram APK
 
 on:
   workflow_dispatch:
@@ -18,6 +18,9 @@ on:
       - master
     paths-ignore:
       - "README.md"
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -62,7 +65,7 @@ jobs:
             echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > TMessagesProj/config/release.keystore
           fi
 
-      - name: Build Optimized Standalone APK
+      - name: Build Alfgram Standalone APK
         env:
           ABI_FILTER: ${{ inputs.abi_filter || 'arm64-v8a' }}
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
@@ -89,13 +92,24 @@ jobs:
           APK_PATH=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Built APK: $APK_PATH"
           ls -lh "$APK_PATH"
-          OUT_NAME="Telegram-Optimized-${ABI_FILTER}.apk"
+          OUT_NAME="Alfgram-${ABI_FILTER}.apk"
           cp "$APK_PATH" "$OUT_NAME"
           echo "file=$OUT_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Telegram-Optimized-${{ inputs.abi_filter || 'arm64-v8a' }}
+          name: Alfgram-${{ inputs.abi_filter || 'arm64-v8a' }}
           path: ${{ steps.apk.outputs.file }}
           retention-days: 30
+
+      - name: Publish direct APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_FILE: ${{ steps.apk.outputs.file }}
+          ABI_FILTER: ${{ inputs.abi_filter || 'arm64-v8a' }}
+        run: |
+          TAG="alfgram-b${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "$APK_FILE" \
+            --title "Alfgram (${ABI_FILTER}) - Build #${GITHUB_RUN_NUMBER}" \
+            --notes "Alfgram optimized Android build (${ABI_FILTER}): ads removed, gallery thumbnail fix for Android 10-16, download Speed Boost, ultra-lean battery/CPU defaults."

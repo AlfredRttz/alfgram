@@ -299,14 +299,16 @@ public class FileLoadOperation {
     }
 
     private void updateParams() {
-        if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) && !forceSmallChunk) {
+        if (!forceSmallChunk) {
+            // Alfgram Speed Boost: larger chunks & higher concurrent download requests
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;
-            maxDownloadRequestsBig = 8;
+            maxDownloadRequestsBig = 12;
+            maxDownloadRequestsAnimation = 6;
         } else {
             downloadChunkSizeBig = 1024 * 128;
-            maxDownloadRequests = 4;
-            maxDownloadRequestsBig = 4;
+            maxDownloadRequests = 6;
+            maxDownloadRequestsBig = 8;
         }
         if (isStory) {
             // On slow connections the first part of a visible story arrives sooner when parts are small.

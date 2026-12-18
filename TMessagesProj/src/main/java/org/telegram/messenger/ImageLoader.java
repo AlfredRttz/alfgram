@@ -1496,7 +1496,24 @@ public class ImageLoader {
                         }
 
                         opts.inDither = false;
-                        if (mediaId != null && mediaThumbPath == null) {
+                        if (mediaId != null && mediaId != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            try {
+                                Uri contentUri = android.content.ContentUris.withAppendedId(
+                                        mediaIsVideo ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                                        mediaId
+                                );
+                                int reqW = w_filter > 0 ? Math.max(256, Math.min(512, (int) w_filter)) : 320;
+                                int reqH = h_filter > 0 ? Math.max(256, Math.min(512, (int) h_filter)) : 320;
+                                image = ApplicationLoader.applicationContext.getContentResolver().loadThumbnail(
+                                        contentUri,
+                                        new android.util.Size(reqW, reqH),
+                                        null
+                                );
+                            } catch (Throwable ignore) {
+                                image = null;
+                            }
+                        }
+                        if (image == null && mediaId != null && mediaThumbPath == null) {
                             if (mediaIsVideo) {
                                 if (mediaId == 0) {
                                     AnimatedFileDrawable fileDrawable = new AnimatedFileDrawable(cacheFileFinal, true, 0, 0, null, null, null, 0, 0, true, null);

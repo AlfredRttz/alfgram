@@ -600,6 +600,12 @@ public class StoriesController {
     }
 
     public void preloadUserStories(TL_stories.PeerStories userStories) {
+        // Alfgram: skip background story preloading to save battery, CPU, and data
+        return;
+    }
+
+    @SuppressWarnings("unused")
+    public void preloadUserStoriesOriginal(TL_stories.PeerStories userStories) {
         int preloadPosition = 0;
         for (int i = 0; i < userStories.stories.size(); i++) {
             if (userStories.stories.get(i).id > userStories.max_read_id) {
