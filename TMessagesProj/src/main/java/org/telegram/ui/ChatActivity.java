@@ -2009,6 +2009,25 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 return;
             }
+            int dtAction = org.telegram.messenger.AlfgramConfig.getDoubleTapAction();
+            if (dtAction == org.telegram.messenger.AlfgramConfig.DOUBLE_TAP_REPLY) {
+                showFieldPanelForReply(messageObject);
+                return;
+            } else if (dtAction == org.telegram.messenger.AlfgramConfig.DOUBLE_TAP_COPY) {
+                CharSequence copyText = messageObject.messageText;
+                if (copyText == null || copyText.length() == 0) {
+                    copyText = messageObject.caption;
+                }
+                if (copyText != null && copyText.length() > 0) {
+                    AndroidUtilities.addToClipboard(copyText);
+                    BulletinFactory.of(ChatActivity.this).createCopyBulletin(LocaleController.getString(R.string.MessageCopied)).show();
+                }
+                return;
+            } else if (dtAction == org.telegram.messenger.AlfgramConfig.DOUBLE_TAP_FORWARD) {
+                selectedObject = messageObject;
+                processSelectedOption(OPTION_FORWARD);
+                return;
+            }
             if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
                 return;
             }

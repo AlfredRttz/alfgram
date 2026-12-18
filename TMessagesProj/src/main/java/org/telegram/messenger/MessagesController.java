@@ -12574,6 +12574,9 @@ public class MessagesController extends BaseController implements NotificationCe
         if (messageObject.scheduled) {
             return;
         }
+        if (AlfgramConfig.isKeepExpiringMedia() && messageObject.messageOwner != null && MessageObject.isSecretMedia(messageObject.messageOwner)) {
+            return;
+        }
         ArrayList<Integer> arrayList = new ArrayList<>();
         if (messageObject.messageOwner.mentioned) {
             getMessagesStorage().markMentionMessageAsRead(-messageObject.messageOwner.peer_id.channel_id, messageObject.getId(), messageObject.getDialogId());
@@ -12853,7 +12856,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
-        if (AlfgramConfig.isGhostMode()) {
+        if (AlfgramConfig.shouldBlockRead()) {
             return;
         }
         boolean createReadTask;
@@ -17722,6 +17725,12 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
 
                 MessageObject.getDialogId(message);
+                if (AlfgramConfig.isEditHistory() && message.message != null && !message.message.isEmpty()) {
+                    String prevEdit = AlfgramConfig.recordAndGetPreviousEdit(message.dialog_id, message.id, message.message);
+                    if (prevEdit != null && !message.message.contains("\n[Prev: ")) {
+                        message.message = message.message + "\n[Prev: " + prevEdit + "]";
+                    }
+                }
 
                 ConcurrentHashMap<Long, Integer> read_max = message.out ? dialogs_read_outbox_max : dialogs_read_inbox_max;
                 Integer value = read_max.get(message.dialog_id);
@@ -22178,6 +22187,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public ChannelRecommendations getChannelRecommendations(long dialogId) {
+        if (AlfgramConfig.isHideSimilarChannels()) {
+            return null;
+        }
         if (cachedChannelRecommendations == null) {
             cachedChannelRecommendations = new HashMap<>();
         }

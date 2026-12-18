@@ -14295,11 +14295,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_HEADER:
                     HeaderCell headerCell = (HeaderCell) holder.itemView;
                     if (position == infoHeaderRow) {
-                        if (ChatObject.isChannel(currentChat) && !currentChat.megagroup && channelInfoRow != -1) {
-                            headerCell.setText(LocaleController.getString(R.string.ReportChatDescription));
-                        } else {
-                            headerCell.setText(LocaleController.getString(R.string.Info));
+                        String infoHeader = (ChatObject.isChannel(currentChat) && !currentChat.megagroup && channelInfoRow != -1)
+                                ? LocaleController.getString(R.string.ReportChatDescription)
+                                : LocaleController.getString(R.string.Info);
+                        if (org.telegram.messenger.AlfgramConfig.isShowIdAndDc()) {
+                            long peerId = userId != 0 ? userId : (chatId != 0 ? -chatId : 0);
+                            int dc = 0;
+                            if (userId != 0) {
+                                TLRPC.User u = getMessagesController().getUser(userId);
+                                if (u != null && u.photo != null) {
+                                    dc = u.photo.dc_id;
+                                }
+                            } else if (currentChat != null && currentChat.photo != null) {
+                                dc = currentChat.photo.dc_id;
+                            }
+                            if (peerId != 0) {
+                                infoHeader = infoHeader + "  \u2022  ID: " + peerId + (dc > 0 ? "  \u2022  DC" + dc : "");
+                            }
                         }
+                        headerCell.setText(infoHeader);
                     } else if (position == membersHeaderRow) {
                         headerCell.setText(LocaleController.getString(R.string.ChannelMembers));
                     } else if (position == settingsSectionRow2) {
@@ -14356,7 +14370,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             text = PhoneFormat.getInstance().format("+" + vcardPhone);
                             phoneNumber = vcardPhone;
                         } else if (user != null && !TextUtils.isEmpty(user.phone)) {
-                            text = PhoneFormat.getInstance().format("+" + user.phone);
+                            text = (org.telegram.messenger.AlfgramConfig.isHidePhoneNumber() && user.id == UserConfig.getInstance(currentAccount).getClientUserId()) ? "Hidden" : PhoneFormat.getInstance().format("+" + user.phone);
                             phoneNumber = user.phone;
                         } else {
                             text = LocaleController.getString(R.string.PhoneHidden);
@@ -14450,7 +14464,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
                         if (user != null && user.phone != null && user.phone.length() != 0) {
-                            value = PhoneFormat.getInstance().format("+" + user.phone);
+                            value = org.telegram.messenger.AlfgramConfig.isHidePhoneNumber() ? "Hidden" : PhoneFormat.getInstance().format("+" + user.phone);
                         } else {
                             value = LocaleController.getString(R.string.NumberUnknown);
                         }
