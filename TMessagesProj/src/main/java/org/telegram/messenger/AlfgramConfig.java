@@ -42,6 +42,7 @@ public final class AlfgramConfig {
     private static final String KEY_GHOST_INCLUDED = "ghost_included_dialogs";
     private static final String KEY_DEFAULT_SILENT_SEND = "default_silent_send";
     private static final String KEY_AUTO_DELETE_TIMERS = "auto_delete_timers";
+    private static final String KEY_DATA_SAVER = "data_saver";
 
     public static final int DOUBLE_TAP_REACTION = 0;
     public static final int DOUBLE_TAP_REPLY = 1;
@@ -85,6 +86,7 @@ public final class AlfgramConfig {
     private static volatile boolean freeTranslator = true;
     private static volatile boolean hideSponsored = true;
     private static volatile boolean defaultSilentSend = false;
+    private static volatile boolean dataSaver = true;
 
     private static SharedPreferences getPrefs() {
         Context ctx = ApplicationLoader.applicationContext;
@@ -133,6 +135,7 @@ public final class AlfgramConfig {
             freeTranslator = prefs.getBoolean(KEY_FREE_TRANSLATOR, true);
             hideSponsored = prefs.getBoolean(KEY_HIDE_SPONSORED, true);
             defaultSilentSend = prefs.getBoolean(KEY_DEFAULT_SILENT_SEND, false);
+            dataSaver = prefs.getBoolean(KEY_DATA_SAVER, true);
             AUTO_DELETE_TIMERS.clear();
             Set<String> timerSet = prefs.getStringSet(KEY_AUTO_DELETE_TIMERS, null);
             if (timerSet != null) {
@@ -300,6 +303,11 @@ public final class AlfgramConfig {
     public static boolean isDefaultSilentSend() { ensureLoaded(); return defaultSilentSend; }
     public static boolean toggleDefaultSilentSend() {
         synchronized (LOCK) { ensureLoaded(); defaultSilentSend = !defaultSilentSend; saveBool(KEY_DEFAULT_SILENT_SEND, defaultSilentSend); return defaultSilentSend; }
+    }
+
+    public static boolean isDataSaver() { ensureLoaded(); return dataSaver; }
+    public static boolean toggleDataSaver() {
+        synchronized (LOCK) { ensureLoaded(); dataSaver = !dataSaver; saveBool(KEY_DATA_SAVER, dataSaver); return dataSaver; }
     }
 
     public static int getAutoDeleteTimerForDialog(long dialogId) {

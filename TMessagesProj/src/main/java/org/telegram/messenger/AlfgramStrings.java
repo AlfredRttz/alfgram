@@ -342,6 +342,14 @@ public final class AlfgramStrings {
         return pick("Send messages & GIFs without notification sound by default", "ارسال پیام‌ها و گیف‌ها بدون صدا و نوتیفیکیشن به‌صورت پیش‌فرض", "إرسال الرسائل والصور المتحركة بدون صوت إشعار تلقائياً", "Отправлять сообщения и GIF без уведомления по умолчанию", "Mesajları ve GIF'leri varsayılan olarak sessiz gönder", "Enviar mensajes y GIFs sin sonido por defecto", "Nachrichten und GIFs standardmäßig stumm senden", "Envoyer les messages et GIFs sans son par défaut");
     }
 
+    public static String dataSaverTitle() {
+        return pick("Smart Data Saver", "صرفه‌جویی هوشمند اینترنت", "توفير البيانات الذكي", "Умная экономия трафика", "Akıllı Veri Tasarrufu", "Ahorro inteligente de datos", "Intelligenter Datensparmodus", "Économiseur de données intelligent");
+    }
+
+    public static String dataSaverSub() {
+        return pick("Block background story/video/audio preloading & save call data", "جلوگیری از پیش‌دانلود مخفی استوری، ویدیو و آهنگ و کاهش مصرف تماس", "منع التحميل المسبق للقصص والفيديو والصوت في الخلفية", "Отключить фоновую предзагрузку историй, видео и аудио", "Arka planda hikaye/video/ses ön yüklemeyi engelle", "Evitar precarga oculta de historias, videos y audio", "Hintergrund-Vorladen von Storys/Videos/Audio stoppen", "Bloquer le préchargement en arrière-plan des stories/vidéos/audio");
+    }
+
     public static String autoDeleteSentMenu(int sec) {
         if (sec <= 0) {
             return pick("Auto-Delete My Sent: Off", "حذف خودکار پیام من: خاموش", "الحذف التلقائي لرسائلي: متوقف", "Автоудаление моих: Выкл", "Gönderdiklerimi Oto-Sil: Kapalı", "Auto-borrar mis envíos: No", "Eigene auto-löschen: Aus", "Auto-supprimer mes envois : Non");
