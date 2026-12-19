@@ -7740,7 +7740,7 @@ public class Theme {
             if (chat_msgTextPaint == null) {
                 chat_msgTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         if (org.telegram.messenger.AlfgramConfig.isCustomFont()) {
-            Typeface alfFont = AndroidUtilities.getTypeface("fonts/vazirmatn_regular.ttf");
+            Typeface alfFont = AndroidUtilities.getTypeface("fonts/vazirmatn_medium.ttf");
             if (alfFont != null) {
                 chat_msgTextPaint.setTypeface(alfFont);
             }
@@ -7758,6 +7758,13 @@ public class Theme {
                 chat_replyNamePaint.setTypeface(AndroidUtilities.bold());
                 chat_replyTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
                 chat_quoteTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                if (org.telegram.messenger.AlfgramConfig.isCustomFont()) {
+                    Typeface alfReplyFont = AndroidUtilities.getTypeface("fonts/vazirmatn_medium.ttf");
+                    if (alfReplyFont != null) {
+                        chat_replyTextPaint.setTypeface(alfReplyFont);
+                        chat_quoteTextPaint.setTypeface(alfReplyFont);
+                    }
+                }
                 chat_explanationTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
                 chat_titleLabelTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
                 chat_topicTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);

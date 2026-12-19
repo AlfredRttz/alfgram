@@ -79,9 +79,14 @@ public class AlfgramSettingsActivity extends UniversalFragment {
                 boolean enabled = AlfgramConfig.toggleCustomFont();
                 AndroidUtilities.clearTypefaceCache();
                 if (org.telegram.ui.ActionBar.Theme.chat_msgTextPaint != null) {
-                    org.telegram.ui.ActionBar.Theme.chat_msgTextPaint.setTypeface(
-                            enabled ? AndroidUtilities.getTypeface("fonts/vazirmatn_regular.ttf") : android.graphics.Typeface.DEFAULT
-                    );
+                    android.graphics.Typeface tf = enabled ? AndroidUtilities.getTypeface("fonts/vazirmatn_medium.ttf") : android.graphics.Typeface.DEFAULT;
+                    org.telegram.ui.ActionBar.Theme.chat_msgTextPaint.setTypeface(tf);
+                    if (org.telegram.ui.ActionBar.Theme.chat_replyTextPaint != null) {
+                        org.telegram.ui.ActionBar.Theme.chat_replyTextPaint.setTypeface(tf);
+                    }
+                    if (org.telegram.ui.ActionBar.Theme.chat_quoteTextPaint != null) {
+                        org.telegram.ui.ActionBar.Theme.chat_quoteTextPaint.setTypeface(tf);
+                    }
                 }
                 break;
             case 919: AlfgramConfig.toggleGhostDontRead(); break;

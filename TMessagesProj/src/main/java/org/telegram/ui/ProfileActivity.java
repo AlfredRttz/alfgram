@@ -15769,6 +15769,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         public void loadFaqWebPage() {
+            // Alfgram: skip loading irrelevant Telegram FAQ items into Settings search
+            return;
+        }
+
+        @SuppressWarnings("unused")
+        private void loadFaqWebPageDisabled() {
             faqWebPage = MessagesController.getInstance(currentAccount).faqWebPage;
             if (faqWebPage != null) {
                 faqSearchArray.addAll(MessagesController.getInstance(currentAccount).faqSearchArray);
