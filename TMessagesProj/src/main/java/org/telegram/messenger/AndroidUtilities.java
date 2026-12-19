@@ -6772,7 +6772,7 @@ public class AndroidUtilities {
                     }
                     break;
             }
-            return String.format(Locale.US, "Alfgram version v%s (%d) %s", pInfo.versionName, code, abi);
+            return AlfgramStrings.versionText();
         } catch (Exception e) {
             FileLog.e(e);
         }

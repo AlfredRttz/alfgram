@@ -3439,7 +3439,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
                 logoDrawable = null;
-                actionBar.setTitle("Alfgram", statusDrawable);
+                actionBar.setTitle(org.telegram.messenger.AlfgramStrings.appName(), statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {

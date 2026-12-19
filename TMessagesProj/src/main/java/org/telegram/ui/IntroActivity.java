@@ -155,7 +155,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     @Override
     public View createView(Context context) {
         logoDrawable = null;
-        titles[0] = "Alfgram";
+        titles[0] = org.telegram.messenger.AlfgramStrings.appName();
 
 
         actionBar.setAddToContainer(false);

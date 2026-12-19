@@ -4539,7 +4539,7 @@ public class ChatActivity extends BaseFragment implements
                 headerItem.lazilyAddSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
             }
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
-                headerItem.lazilyAddSubItem(go_to_first_message, R.drawable.msg_go_up, "First Message");
+                headerItem.lazilyAddSubItem(go_to_first_message, R.drawable.msg_go_up, org.telegram.messenger.AlfgramStrings.firstMessage());
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }

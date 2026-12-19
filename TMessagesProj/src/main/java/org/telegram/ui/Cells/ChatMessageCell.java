@@ -15637,12 +15637,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return "";
         } else if (current.realDate != 0) {
             String base = LocaleController.formatSmallDateChat(current.realDate) + ", " + (org.telegram.messenger.AlfgramConfig.isShowSeconds() ? LocaleController.getInstance().getFormatterDayWithSeconds() : LocaleController.getInstance().getFormatterDay()).format((long) (current.realDate) * 1000);
-            return org.telegram.messenger.AlfgramConfig.isMessageDeleted(current.getDialogId(), current.getId()) ? "deleted " + base : base;
+            return org.telegram.messenger.AlfgramConfig.isMessageDeleted(current.getDialogId(), current.getId()) ? org.telegram.messenger.AlfgramStrings.deletedPrefix() + base : base;
         } else if (current.isRepostPreview) {
             String base = LocaleController.formatSmallDateChat(message.messageOwner.date) + ", " + (org.telegram.messenger.AlfgramConfig.isShowSeconds() ? LocaleController.getInstance().getFormatterDayWithSeconds() : LocaleController.getInstance().getFormatterDay()).format((long) (message.messageOwner.date) * 1000);
-            return org.telegram.messenger.AlfgramConfig.isMessageDeleted(current.getDialogId(), current.getId()) ? "deleted " + base : base;
+            return org.telegram.messenger.AlfgramConfig.isMessageDeleted(current.getDialogId(), current.getId()) ? org.telegram.messenger.AlfgramStrings.deletedPrefix() + base : base;
         } else if (edited) {
-            String delPrefix = org.telegram.messenger.AlfgramConfig.isMessageDeleted(current.getDialogId(), current.getId()) ? "deleted " : "";
+            String delPrefix = org.telegram.messenger.AlfgramConfig.isMessageDeleted(current.getDialogId(), current.getId()) ? org.telegram.messenger.AlfgramStrings.deletedPrefix() : "";
             if (AppGlobalConfig.getInstance(current.currentAccount).messagePrimaryEditedDate.get()) {
                 if (editDate == 0 && current.isEditing()) {
                     editDate = ConnectionsManager.getInstance(current.currentAccount).getCurrentTime();
@@ -15660,7 +15660,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return LocaleController.formatSeenDate(date);
         }
         String time = (org.telegram.messenger.AlfgramConfig.isShowSeconds() ? LocaleController.getInstance().getFormatterDayWithSeconds() : LocaleController.getInstance().getFormatterDay()).format((long) (message.messageOwner.date) * 1000);
-        return org.telegram.messenger.AlfgramConfig.isMessageDeleted(current.getDialogId(), current.getId()) ? "deleted " + time : time;
+        return org.telegram.messenger.AlfgramConfig.isMessageDeleted(current.getDialogId(), current.getId()) ? org.telegram.messenger.AlfgramStrings.deletedPrefix() + time : time;
     }
 
     void measureTime(MessageObject messageObject) {

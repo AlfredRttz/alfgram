@@ -280,12 +280,7 @@ public final class AlfgramConfig {
     }
 
     public static String getDoubleTapActionLabel() {
-        switch (getDoubleTapAction()) {
-            case DOUBLE_TAP_REPLY: return "Reply";
-            case DOUBLE_TAP_COPY: return "Copy";
-            case DOUBLE_TAP_FORWARD: return "Forward";
-            default: return "Reaction";
-        }
+        return AlfgramStrings.doubleTapLabel(getDoubleTapAction());
     }
 
     static long deletedKey(long dialogId, int msgId) {
