@@ -678,6 +678,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int userInfoRow;
     private int channelInfoRow;
     private int usernameRow;
+    private int idDcRow;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -4921,6 +4922,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 openAddMember();
             } else if (position == usernameRow) {
                 processOnClickOrPress(position, view, x, y);
+            } else if (position == idDcRow) {
+                long displayId = userId != 0 ? userId : (chatId != 0 ? (ChatObject.isChannel(currentChat) ? -1000000000000L - chatId : -chatId) : 0);
+                if (displayId != 0) {
+                    AndroidUtilities.addToClipboard(String.valueOf(displayId));
+                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                }
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
                     showDialog(new CommunitySheet(this, currentChat.linked_community_id));
@@ -11561,6 +11568,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         infoHeaderRowEmpty = -1;
         infoEndRowEmpty = -1;
         phoneRow = -1;
+        idDcRow = -1;
         noteRow = -1;
         userInfoRow = -1;
         locationRow = -1;
@@ -11762,6 +11770,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (user != null && username != null) {
                     usernameRow = rowCount++;
                 }
+                if (org.telegram.messenger.AlfgramConfig.isShowIdAndDc() && userId != 0) {
+                    idDcRow = rowCount++;
+                }
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
                         birthdayRow = rowCount++;
@@ -11938,6 +11949,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     notificationsDividerRow = rowCount++;
                 }
                 notificationsRow = rowCount++;
+            }
+            if (org.telegram.messenger.AlfgramConfig.isShowIdAndDc() && chatId != 0) {
+                idDcRow = rowCount++;
             }
             if (rowCount > 0) {
                 infoSectionRow = rowCount++;
@@ -14298,21 +14312,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         String infoHeader = (ChatObject.isChannel(currentChat) && !currentChat.megagroup && channelInfoRow != -1)
                                 ? LocaleController.getString(R.string.ReportChatDescription)
                                 : LocaleController.getString(R.string.Info);
-                        if (org.telegram.messenger.AlfgramConfig.isShowIdAndDc()) {
-                            long peerId = userId != 0 ? userId : (chatId != 0 ? -chatId : 0);
-                            int dc = 0;
-                            if (userId != 0) {
-                                TLRPC.User u = getMessagesController().getUser(userId);
-                                if (u != null && u.photo != null) {
-                                    dc = u.photo.dc_id;
-                                }
-                            } else if (currentChat != null && currentChat.photo != null) {
-                                dc = currentChat.photo.dc_id;
-                            }
-                            if (peerId != 0) {
-                                infoHeader = infoHeader + "  \u2022  ID: " + peerId + (dc > 0 ? "  \u2022  DC" + dc : "");
-                            }
-                        }
                         headerCell.setText(infoHeader);
                     } else if (position == membersHeaderRow) {
                         headerCell.setText(LocaleController.getString(R.string.ChannelMembers));
@@ -14378,6 +14377,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
                         detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
+                    } else if (position == idDcRow) {
+                        long displayId = userId != 0 ? userId : (chatId != 0 ? (ChatObject.isChannel(currentChat) ? -1000000000000L - chatId : -chatId) : 0);
+                        int dc = 0;
+                        if (userId != 0) {
+                            TLRPC.User u = getMessagesController().getUser(userId);
+                            if (u != null && u.photo != null) {
+                                dc = u.photo.dc_id;
+                            }
+                            if (dc <= 0 && userInfo != null && userInfo.profile_photo != null) {
+                                dc = userInfo.profile_photo.dc_id;
+                            }
+                        } else if (currentChat != null) {
+                            if (currentChat.photo != null) {
+                                dc = currentChat.photo.dc_id;
+                            }
+                            if (dc <= 0 && chatInfo != null && chatInfo.chat_photo != null) {
+                                dc = chatInfo.chat_photo.dc_id;
+                            }
+                        }
+                        String label = dc > 0 ? ("ID  \u2022  DC" + dc) : "ID";
+                        detailCell.setTextAndValue(String.valueOf(displayId), label, false);
                     } else if (position == noteRow) {
                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
                         if (userInfo == null) return;
@@ -15226,7 +15246,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == idDcRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
