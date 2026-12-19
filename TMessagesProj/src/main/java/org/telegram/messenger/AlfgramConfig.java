@@ -97,7 +97,12 @@ public final class AlfgramConfig {
         volatile boolean hideKeyboardOnScroll = true;
         final HashSet<Long> ghostExcluded = new HashSet<>();
         final HashSet<Long> ghostIncluded = new HashSet<>();
+        volatile boolean hasGhostOverrides;
         final HashMap<Long, Integer> autoDeleteTimers = new HashMap<>();
+    }
+
+    private static void updateGhostModeFlagLocked(AccountState s) {
+        s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
     }
 
     public static int getActiveAccount() {
@@ -207,6 +212,7 @@ public final class AlfgramConfig {
                     }
                 }
             }
+            s.hasGhostOverrides = !s.ghostExcluded.isEmpty() || !s.ghostIncluded.isEmpty();
             if (!globalFontLoaded) {
                 SharedPreferences mainPrefs = getPrefsForAccount(0);
                 if (mainPrefs != null) {
@@ -277,7 +283,7 @@ public final class AlfgramConfig {
             int acc = getActiveAccount();
             AccountState s = getState(acc);
             s.ghostDontRead = !s.ghostDontRead;
-            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            updateGhostModeFlagLocked(s);
             saveBool(acc, KEY_GHOST_DONT_READ, s.ghostDontRead);
             return s.ghostDontRead;
         }
@@ -289,7 +295,7 @@ public final class AlfgramConfig {
             int acc = getActiveAccount();
             AccountState s = getState(acc);
             s.ghostDontReadStories = !s.ghostDontReadStories;
-            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            updateGhostModeFlagLocked(s);
             saveBool(acc, KEY_GHOST_DONT_READ_STORIES, s.ghostDontReadStories);
             return s.ghostDontReadStories;
         }
@@ -301,7 +307,7 @@ public final class AlfgramConfig {
             int acc = getActiveAccount();
             AccountState s = getState(acc);
             s.ghostDontSendTyping = !s.ghostDontSendTyping;
-            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            updateGhostModeFlagLocked(s);
             saveBool(acc, KEY_GHOST_DONT_SEND_TYPING, s.ghostDontSendTyping);
             return s.ghostDontSendTyping;
         }
@@ -313,13 +319,14 @@ public final class AlfgramConfig {
             int acc = getActiveAccount();
             AccountState s = getState(acc);
             s.ghostStayOffline = !s.ghostStayOffline;
-            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            updateGhostModeFlagLocked(s);
             saveBool(acc, KEY_GHOST_STAY_OFFLINE, s.ghostStayOffline);
             return s.ghostStayOffline;
         }
     }
 
     public static boolean isFreeTranslator() { return current().freeTranslator; }
+    public static boolean isFreeTranslatorForAccount(int account) { return getState(account).freeTranslator; }
     public static boolean toggleFreeTranslator() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.freeTranslator = !s.freeTranslator; saveBool(acc, KEY_FREE_TRANSLATOR, s.freeTranslator); return s.freeTranslator; }
     }
@@ -351,6 +358,7 @@ public final class AlfgramConfig {
     }
 
     public static boolean isHideSponsored() { return current().hideSponsored; }
+    public static boolean isHideSponsoredForAccount(int account) { return getState(account).hideSponsored; }
     public static boolean toggleHideSponsored() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hideSponsored = !s.hideSponsored; saveBool(acc, KEY_HIDE_SPONSORED, s.hideSponsored); return s.hideSponsored; }
     }
@@ -599,6 +607,7 @@ public final class AlfgramConfig {
                 nowActive = true;
             }
             saveGhostSetsLocked(acc, s);
+            s.hasGhostOverrides = !s.ghostExcluded.isEmpty() || !s.ghostIncluded.isEmpty();
             return nowActive;
         }
     }
@@ -619,9 +628,19 @@ public final class AlfgramConfig {
     }
 
     public static boolean shouldBlockRead(long dialogId) {
+        return shouldBlockReadForAccount(getActiveAccount(), dialogId);
+    }
+
+    public static boolean shouldBlockReadForAccount(int account, long dialogId) {
         if (Boolean.TRUE.equals(ALLOW_READ_ONCE.get())) return false;
-        if (isGhostExcluded(dialogId)) return false;
-        return isGhostDontRead() || isGhostIncluded(dialogId);
+        AccountState s = getState(account);
+        if (!s.hasGhostOverrides || dialogId == 0) {
+            return s.ghostDontRead;
+        }
+        synchronized (LOCK) {
+            if (s.ghostExcluded.contains(dialogId)) return false;
+            return s.ghostDontRead || s.ghostIncluded.contains(dialogId);
+        }
     }
 
     public static boolean shouldBlockStoryRead() {
@@ -629,8 +648,18 @@ public final class AlfgramConfig {
     }
 
     public static boolean shouldBlockStoryRead(long dialogId) {
-        if (isGhostExcluded(dialogId)) return false;
-        return isGhostDontReadStories() || isGhostIncluded(dialogId);
+        return shouldBlockStoryReadForAccount(getActiveAccount(), dialogId);
+    }
+
+    public static boolean shouldBlockStoryReadForAccount(int account, long dialogId) {
+        AccountState s = getState(account);
+        if (!s.hasGhostOverrides || dialogId == 0) {
+            return s.ghostDontReadStories;
+        }
+        synchronized (LOCK) {
+            if (s.ghostExcluded.contains(dialogId)) return false;
+            return s.ghostDontReadStories || s.ghostIncluded.contains(dialogId);
+        }
     }
 
     public static boolean shouldBlockTyping() {
@@ -638,12 +667,26 @@ public final class AlfgramConfig {
     }
 
     public static boolean shouldBlockTyping(long dialogId) {
-        if (isGhostExcluded(dialogId)) return false;
-        return isGhostDontSendTyping() || isGhostIncluded(dialogId);
+        return shouldBlockTypingForAccount(getActiveAccount(), dialogId);
+    }
+
+    public static boolean shouldBlockTypingForAccount(int account, long dialogId) {
+        AccountState s = getState(account);
+        if (!s.hasGhostOverrides || dialogId == 0) {
+            return s.ghostDontSendTyping;
+        }
+        synchronized (LOCK) {
+            if (s.ghostExcluded.contains(dialogId)) return false;
+            return s.ghostDontSendTyping || s.ghostIncluded.contains(dialogId);
+        }
     }
 
     public static boolean shouldStayOffline() {
         return isGhostStayOffline();
+    }
+
+    public static boolean shouldStayOfflineForAccount(int account) {
+        return getState(account).ghostStayOffline;
     }
 
     public static void runAllowReadOnce(Runnable action) {
@@ -657,11 +700,13 @@ public final class AlfgramConfig {
     }
 
     public static boolean isAntiDelete() { return current().antiDelete; }
+    public static boolean isAntiDeleteForAccount(int account) { return getState(account).antiDelete; }
     public static boolean toggleAntiDelete() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.antiDelete = !s.antiDelete; saveBool(acc, KEY_ANTI_DELETE, s.antiDelete); return s.antiDelete; }
     }
 
     public static boolean isSaveRestricted() { return current().saveRestricted; }
+    public static boolean isSaveRestrictedForAccount(int account) { return getState(account).saveRestricted; }
     public static boolean toggleSaveRestricted() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.saveRestricted = !s.saveRestricted; saveBool(acc, KEY_SAVE_RESTRICTED, s.saveRestricted); return s.saveRestricted; }
     }
@@ -687,6 +732,7 @@ public final class AlfgramConfig {
     }
 
     public static boolean isEditHistory() { return current().editHistory; }
+    public static boolean isEditHistoryForAccount(int account) { return getState(account).editHistory; }
     public static boolean toggleEditHistory() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.editHistory = !s.editHistory; saveBool(acc, KEY_EDIT_HISTORY, s.editHistory); return s.editHistory; }
     }
@@ -697,11 +743,13 @@ public final class AlfgramConfig {
     }
 
     public static boolean isKeepExpiringMedia() { return current().keepExpiringMedia; }
+    public static boolean isKeepExpiringMediaForAccount(int account) { return getState(account).keepExpiringMedia; }
     public static boolean toggleKeepExpiringMedia() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.keepExpiringMedia = !s.keepExpiringMedia; saveBool(acc, KEY_KEEP_EXPIRING_MEDIA, s.keepExpiringMedia); return s.keepExpiringMedia; }
     }
 
     public static boolean isHideSimilarChannels() { return current().hideSimilarChannels; }
+    public static boolean isHideSimilarChannelsForAccount(int account) { return getState(account).hideSimilarChannels; }
     public static boolean toggleHideSimilarChannels() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hideSimilarChannels = !s.hideSimilarChannels; saveBool(acc, KEY_HIDE_SIMILAR_CHANNELS, s.hideSimilarChannels); return s.hideSimilarChannels; }
     }
@@ -910,7 +958,11 @@ public final class AlfgramConfig {
     }
 
     public static String recordAndGetPreviousEdit(long dialogId, int msgId, String newText) {
-        if (msgId <= 0 || newText == null || newText.isEmpty() || !isEditHistory()) {
+        return recordAndGetPreviousEditForAccount(getActiveAccount(), dialogId, msgId, newText);
+    }
+
+    public static String recordAndGetPreviousEditForAccount(int account, long dialogId, int msgId, String newText) {
+        if (msgId <= 0 || newText == null || newText.isEmpty() || !isEditHistoryForAccount(account)) {
             return null;
         }
         final String cleanNew = stripEditHistorySuffix(newText);

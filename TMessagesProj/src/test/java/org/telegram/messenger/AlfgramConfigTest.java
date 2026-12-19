@@ -182,5 +182,15 @@ public class AlfgramConfigTest {
         assertFalse(AlfgramConfig.isAntiDelete());
         assertEquals(AlfgramConfig.DOUBLE_TAP_REPLY, AlfgramConfig.getDoubleTapAction());
         assertTrue(AlfgramConfig.isHideStories());
+
+        // *ForAccount APIs respect the target account even while another account is selected
+        AlfgramConfig.setActiveAccountForTest(0);
+        assertTrue(AlfgramConfig.shouldBlockReadForAccount(0, 100L));
+        assertFalse(AlfgramConfig.shouldBlockReadForAccount(0, 42L));
+        assertFalse(AlfgramConfig.shouldBlockReadForAccount(1, 100L));
+        assertFalse(AlfgramConfig.isAntiDeleteForAccount(0));
+        assertTrue(AlfgramConfig.isAntiDeleteForAccount(1));
+        assertTrue(AlfgramConfig.shouldStayOfflineForAccount(0));
+        assertFalse(AlfgramConfig.shouldStayOfflineForAccount(1));
     }
 }

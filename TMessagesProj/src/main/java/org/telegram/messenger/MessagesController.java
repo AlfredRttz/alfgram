@@ -4635,7 +4635,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isChatNoForwards(TLRPC.Chat chat) {
-        if (AlfgramConfig.isSaveRestricted()) {
+        if (AlfgramConfig.isSaveRestrictedForAccount(currentAccount)) {
             return false;
         }
         if (chat == null) {
@@ -4663,7 +4663,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isUserNoForwards(TLRPC.UserFull userFull) {
-        if (AlfgramConfig.isSaveRestricted()) {
+        if (AlfgramConfig.isSaveRestrictedForAccount(currentAccount)) {
             return false;
         }
         if (userFull == null) {
@@ -8654,7 +8654,7 @@ public class MessagesController extends BaseController implements NotificationCe
         SimBindController.getInstance(currentAccount).onTimerTick();
 
         if (getUserConfig().isClientActivated()) {
-            if (!AlfgramConfig.shouldStayOffline() && !ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+            if (!AlfgramConfig.shouldStayOfflineForAccount(currentAccount) && !ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -8729,7 +8729,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     TLRPC.TL_messages_getMessagesViews req = new TLRPC.TL_messages_getMessagesViews();
                     req.peer = getInputPeer(key);
                     req.id = channelViewsToSend.valueAt(a);
-                    req.increment = a == 0 && !AlfgramConfig.shouldBlockRead(key);
+                    req.increment = a == 0 && !AlfgramConfig.shouldBlockReadForAccount(currentAccount, key);
                     getConnectionsManager().sendRequest(req, (response, error) -> {
                         if (response != null) {
                             TLRPC.TL_messages_messageViews res = (TLRPC.TL_messages_messageViews) response;
@@ -9525,7 +9525,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
-        if (AlfgramConfig.shouldBlockTyping(dialogId)) {
+        if (AlfgramConfig.shouldBlockTypingForAccount(currentAccount, dialogId)) {
             return false;
         }
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
@@ -12574,10 +12574,10 @@ public class MessagesController extends BaseController implements NotificationCe
         if (messageObject.scheduled) {
             return;
         }
-        if (AlfgramConfig.shouldBlockRead(messageObject.getDialogId())) {
+        if (AlfgramConfig.shouldBlockReadForAccount(currentAccount, messageObject.getDialogId())) {
             return;
         }
-        if (AlfgramConfig.isKeepExpiringMedia() && messageObject.messageOwner != null && MessageObject.isSecretMedia(messageObject.messageOwner)) {
+        if (AlfgramConfig.isKeepExpiringMediaForAccount(currentAccount) && messageObject.messageOwner != null && MessageObject.isSecretMedia(messageObject.messageOwner)) {
             return;
         }
         ArrayList<Integer> arrayList = new ArrayList<>();
@@ -12615,7 +12615,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionMessageAsRead(int mid, long channelId, long did) {
-        if (AlfgramConfig.shouldBlockRead(did)) {
+        if (AlfgramConfig.shouldBlockReadForAccount(currentAccount, did)) {
             return;
         }
         getMessagesStorage().markMentionMessageAsRead(-channelId, mid, did);
@@ -12669,7 +12669,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (mid == 0 || ttl < 0) {
             return;
         }
-        if (AlfgramConfig.shouldBlockRead(dialogId)) {
+        if (AlfgramConfig.shouldBlockReadForAccount(currentAccount, dialogId)) {
             return;
         }
         if (DialogObject.isChatDialog(dialogId) && inputChannel == null) {
@@ -12805,7 +12805,7 @@ public class MessagesController extends BaseController implements NotificationCe
             if (task.sendRequestTime > time) {
                 continue;
             }
-            if (!AlfgramConfig.shouldBlockRead(task.dialogId)) {
+            if (!AlfgramConfig.shouldBlockReadForAccount(currentAccount, task.dialogId)) {
                 completeReadTask(task);
             }
             readTasks.remove(a);
@@ -12818,7 +12818,7 @@ public class MessagesController extends BaseController implements NotificationCe
             if (task.sendRequestTime > time) {
                 continue;
             }
-            if (!AlfgramConfig.shouldBlockRead(task.dialogId)) {
+            if (!AlfgramConfig.shouldBlockReadForAccount(currentAccount, task.dialogId)) {
                 completeReadTask(task);
             }
             repliesReadTasks.remove(a);
@@ -12829,7 +12829,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsReadNow(long dialogId, long replyId) {
-        if (AlfgramConfig.shouldBlockRead(dialogId)) {
+        if (AlfgramConfig.shouldBlockReadForAccount(currentAccount, dialogId)) {
             return;
         }
         Utilities.stageQueue.postRunnable(() -> {
@@ -12855,7 +12855,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionsAsRead(long dialogId, long topicId) {
-        if (DialogObject.isEncryptedDialog(dialogId) || dialogId == getUserConfig().getClientUserId() || AlfgramConfig.shouldBlockRead(dialogId)) {
+        if (DialogObject.isEncryptedDialog(dialogId) || dialogId == getUserConfig().getClientUserId() || AlfgramConfig.shouldBlockReadForAccount(currentAccount, dialogId)) {
             return;
         }
         getMessagesStorage().resetMentionsCount(dialogId, topicId, 0);
@@ -12869,7 +12869,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
-        if (AlfgramConfig.shouldBlockRead(dialogId)) {
+        if (AlfgramConfig.shouldBlockReadForAccount(currentAccount, dialogId)) {
             return;
         }
         boolean createReadTask;
@@ -17070,7 +17070,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteMessages) {
                 TL_update.TL_updateDeleteMessages update = (TL_update.TL_updateDeleteMessages) baseUpdate;
-                if (AlfgramConfig.isAntiDelete()) {
+                if (AlfgramConfig.isAntiDeleteForAccount(currentAccount)) {
                     AlfgramConfig.markMessagesDeleted(0L, update.messages);
                     continue;
                 }
@@ -17601,7 +17601,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteChannelMessages) {
                 TL_update.TL_updateDeleteChannelMessages update = (TL_update.TL_updateDeleteChannelMessages) baseUpdate;
-                if (AlfgramConfig.isAntiDelete()) {
+                if (AlfgramConfig.isAntiDeleteForAccount(currentAccount)) {
                     AlfgramConfig.markMessagesDeleted(-update.channel_id, update.messages);
                     continue;
                 }
@@ -17738,8 +17738,8 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
 
                 MessageObject.getDialogId(message);
-                if (AlfgramConfig.isEditHistory() && message.message != null && !message.message.isEmpty() && !AlfgramConfig.hasEditHistorySuffix(message.message)) {
-                    String prevEdit = AlfgramConfig.recordAndGetPreviousEdit(message.dialog_id, message.id, message.message);
+                if (AlfgramConfig.isEditHistoryForAccount(currentAccount) && message.message != null && !message.message.isEmpty() && !AlfgramConfig.hasEditHistorySuffix(message.message)) {
+                    String prevEdit = AlfgramConfig.recordAndGetPreviousEditForAccount(currentAccount, message.dialog_id, message.id, message.message);
                     String formattedPrev = AlfgramConfig.formatEditHistoryLine(prevEdit);
                     if (formattedPrev != null) {
                         int quoteStart = message.message.length() + 1;
@@ -19900,7 +19900,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markReactionsAsRead(long dialogId, long topicId) {
-        if (AlfgramConfig.shouldBlockRead(dialogId)) {
+        if (AlfgramConfig.shouldBlockReadForAccount(currentAccount, dialogId)) {
             return;
         }
         if (topicId == 0) {
@@ -19963,7 +19963,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
-        if (AlfgramConfig.isHideSponsored()) {
+        if (AlfgramConfig.isHideSponsoredForAccount(currentAccount)) {
             return null;
         }
         return getSponsoredMessagesOriginal(dialogId);
@@ -22217,7 +22217,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public ChannelRecommendations getChannelRecommendations(long dialogId) {
-        if (AlfgramConfig.isHideSimilarChannels()) {
+        if (AlfgramConfig.isHideSimilarChannelsForAccount(currentAccount)) {
             return null;
         }
         if (cachedChannelRecommendations == null) {
