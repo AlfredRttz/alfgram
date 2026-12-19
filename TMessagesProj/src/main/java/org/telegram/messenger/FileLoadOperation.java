@@ -163,10 +163,10 @@ public class FileLoadOperation {
     private final static int stateCanceled = 4;
     private final static int stateCancelling = 5;
 
-    private int downloadChunkSize = 1024 * 128;
+    private int downloadChunkSize = 1024 * 32;
     private int downloadChunkSizeBig = 1024 * 512;
     private int cdnChunkCheckSize = 1024 * 128;
-    private int maxDownloadRequests = 8;
+    private int maxDownloadRequests = 4;
     private int maxDownloadRequestsBig = 16;
     private int bigFileSizeFrom = 2 * 1024 * 1024;
     private int maxCdnParts = (int) (FileLoader.DEFAULT_MAX_FILE_SIZE / downloadChunkSizeBig);
@@ -300,14 +300,15 @@ public class FileLoadOperation {
 
     private void updateParams() {
         if (!forceSmallChunk) {
-            // Alfgram Speed Boost: larger chunks & higher concurrent download requests
+            // Alfgram Speed Boost: larger chunks & higher concurrent requests for big files (>= 2 MB),
+            // while keeping 32 KB / 4 requests for avatars & small files to avoid MTProto LIMIT_INVALID.
             downloadChunkSizeBig = 1024 * 512;
-            maxDownloadRequests = 8;
+            maxDownloadRequests = 4;
             maxDownloadRequestsBig = 16;
             maxDownloadRequestsAnimation = 8;
         } else {
             downloadChunkSizeBig = 1024 * 128;
-            maxDownloadRequests = 6;
+            maxDownloadRequests = 4;
             maxDownloadRequestsBig = 8;
         }
         if (isStory) {
@@ -2109,6 +2110,9 @@ public class FileLoadOperation {
                     requestInfo.whenCancelled.run();
                 }
                 removePart(notRequestedBytesRanges, requestInfo.offset, requestInfo.offset + requestInfo.chunkSize);
+                if (notRequestedBytesRanges == null) {
+                    requestedBytesCount = Math.min(requestedBytesCount, requestInfo.offset);
+                }
                 if (!forceSmallChunk) {
                     forceSmallChunk = true;
                     currentDownloadChunkSize =  1024 * 32;
