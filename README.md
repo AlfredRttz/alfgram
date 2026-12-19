@@ -18,20 +18,24 @@
 ## Features
 
 ### Privacy & Granular Ghost Mode
-- **Master Ghost Mode & Per-Action Controls:** Independently toggle *Don't Read Messages*, *Don't Read Stories*, *Don't Send Typing*, *Stay Offline*, and *Read on Send* (marks chat as read only when you reply).
-- **Per-Chat Ghost Exclusions:** Exclude specific chats from Ghost Mode directly from the chat menu.
+- **Master Ghost Mode & Per-Action Controls:** Independently toggle *Don't Read Messages*, *Don't Read Stories*, *Don't Send Typing*, *Stay Offline*, and *Read on Send* (marks chat as read only when you reply), with full leak protection in groups and channels (blocks view increments, `readMessageContents`, mention/reaction reads, and emoji interaction typing).
+- **Per-Chat Independent Ghost Mode:** Enable or disable Ghost Mode for any individual chat directly from the chat menu, even when global Ghost Mode is OFF.
+- **Per-Chat Auto-Delete My Sent Messages:** Automatically delete your own sent messages and GIFs in any chat after `1s`, `3s`, `5s`, `15s`, `30s`, or `60s`.
 - **Persistent Anti-Delete (SQLite):** Keeps messages deleted by others with a `deleted` badge, persisted across app restarts in a lightweight local SQLite database.
-- **Persistent Edit History (SQLite):** Preserves previous message text whenever messages are edited.
-- **Keep View-Once Media & Save Restricted:** Save and copy content from restricted chats and prevent self-destructing photos/videos from expiring.
+- **Persistent Edit History (SQLite):** Preserves previous message text inside Telegram's native collapsible blockquote with proper RTL/LTR and multi-line alignment.
+- **Keep View-Once Media & Save Restricted:** Unlocks message-level and chat-level `noforwards` to save GIFs, photos, videos, and copy text from restricted chats, and prevents self-destructing media from expiring.
 - **Hide Phone Number & Confirm Before Call:** Mask your phone number in Settings and Profile and require confirmation before starting calls.
 
 ### Power Tools & Customization
 - **Free Message & Chat Translator:** Translate individual messages and entire chats without Telegram Premium.
-- **10 Simultaneous Accounts:** Log in to up to **10 accounts** without Premium (supported in both Java and native `tgnet` C++).
+- **16 Simultaneous Accounts:** Log in to up to **16 accounts** without Premium (supported in both Java and native `tgnet` C++).
+- **Smart Data Saver (ON by default):** Blocks hidden background story, video, and audio preloading and reduces call data consumption.
 - **Hide Sponsored Ads:** Blocks channel sponsored messages and in-video ads before network requests are sent.
-- **Jump to First Message:** One-tap jump to the very first message in any DM, group, channel, or Saved Messages.
-- **Delete All My Messages:** Batch-delete all of your own messages in any supergroup from the chat menu with confirmation.
-- **Tap-to-Copy Numeric ID & DC:** Dedicated `ID / DC` row in every user, bot, group, and channel profile.
+- **Repeat Message & Copy Photo:** One-tap *Repeat* on messages and *Copy Photo* directly to the Android clipboard.
+- **Remove My Reactions & Delete All My Messages:** Batch-remove all of your reactions from the last 1,000 messages or batch-delete all of your own messages in any group from the chat menu.
+- **Tap-to-Copy Numeric ID, DC & Account Creation Date:** Dedicated `ID / DC` row in every user, bot, group, and channel profile showing exact server registration month when available or a calibrated 128-point offline creation date estimate (2013–2026).
+- **Jump to First Message & Hide Keyboard on Scroll:** One-tap jump to the first message in any chat, and automatic keyboard dismissal when scrolling.
+- **Always Send Silently:** Option to send messages and GIFs silently without notification sound by default.
 - **Vazirmatn Typography & Multi-Language UI:** Clean Medium (500) body text and Bold (700) headings with instant UI localization across English, Persian, Arabic, Russian, Turkish, Spanish, German, and French.
 - **Additional Controls:** Forward No-Quote, customizable Double-Tap Action (Reaction / Reply / Copy / Forward), Show Seconds, Hide Stories, Hide All Chats Tab, Hide Similar Channels, Disable Next Channel, and Disable Proximity Sensor.
 
@@ -41,9 +45,10 @@
 
 | Area | Optimization |
 | :--- | :--- |
-| **Installed Footprint** | `useLegacyPackaging = false` (no duplicate `.so` extraction), `-Os` and `--strip-all` native builds, R8 Full Mode, and 2,000 redundant low-DPI drawables removed. |
-| **Post-Install Storage** | Default **300 MB** auto-cache cap, automatic media cleanup (1d channels/stories, 2d groups, 7d private chats), and lean auto-download presets to prevent multi-gigabyte cache growth. |
-| **Cold Start & RAM** | Lazy account initialization (inactive slots spawn no native threads), skipped eager widget sandbox and dictation ML prewarming, capped SQLite `cache_size` / `mmap_size` / WAL size, and automatic memory trimming in background. |
+| **APK & Installed Footprint** | Compact `~42 MB` `arm64-v8a` APK with `MinSizeRel` / `--strip-all` native builds, R8 Full Mode, compressed jniLibs/dex, and over 3,000 redundant drawables removed. |
+| **Download Speed Boost** | 4x non-Premium download budget (4–8 parallel sockets, 512 KB chunks for files >= 2 MB) while keeping 32 KB chunks for fast, reliable avatar and profile photo loading. |
+| **Post-Install Storage** | Default **300 MB** auto-cache cap, automatic media cleanup (1d channels/stories, 2d groups, 7d private chats), and Smart Data Saver to prevent multi-gigabyte cache growth. |
+| **Cold Start & RAM** | Lazy account initialization (inactive slots spawn no native threads), trimmed bitmap/Lottie caches, skipped eager widget sandbox and dictation ML prewarming, capped SQLite `cache_size` / `mmap_size` / WAL size, and automatic memory trimming in background. |
 | **Battery & CPU** | Capped `AnimatedFileDrawable` decoder pool with 15s idle thread timeout, faster background queue recycling, disabled story preloading and push telemetry, and reduced `BatteryManager` polling. |
 | **Reliable Uploads** | Proxy- and non-Premium-safe upload concurrency (2 connections / 2 MB window; 4 connections / 4 MB for Premium) to prevent `FLOOD_WAIT` and upload stalls. |
 
