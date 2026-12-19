@@ -350,6 +350,26 @@ public final class AlfgramStrings {
         return pick("Block background story/video/audio preloading & save call data", "جلوگیری از پیش‌دانلود مخفی استوری، ویدیو و آهنگ و کاهش مصرف تماس", "منع التحميل المسبق للقصص والفيديو والصوت في الخلفية", "Отключить фоновую предзагрузку историй, видео и аудио", "Arka planda hikaye/video/ses ön yüklemeyi engelle", "Evitar precarga oculta de historias, videos y audio", "Hintergrund-Vorladen von Storys/Videos/Audio stoppen", "Bloquer le préchargement en arrière-plan des stories/vidéos/audio");
     }
 
+    public static String repeatMessage() {
+        return pick("Repeat", "تکرار پیام", "تكرار", "Повторить", "Tekrarla", "Repetir", "Wiederholen", "Répéter");
+    }
+
+    public static String copyPhoto() {
+        return pick("Copy Photo", "کپی عکس", "نسخ الصورة", "Копировать фото", "Fotoğrafı Kopyala", "Copiar foto", "Foto kopieren", "Copier la photo");
+    }
+
+    public static String photoCopied() {
+        return pick("Photo copied to clipboard", "عکس در کلیپ‌بورد کپی شد", "تم نسخ الصورة إلى الحافظة", "Фото скопировано в буфер", "Fotoğraf panoya kopyalandı", "Foto copiada al portapapeles", "Foto in Zwischenablage kopiert", "Photo copiée dans le presse-papiers");
+    }
+
+    public static String hideKeyboardScrollTitle() {
+        return pick("Hide Keyboard on Scroll", "بستن کیبورد هنگام اسکرول", "إخفاء لوحة المفاتيح عند التمرير", "Скрывать клавиатуру при прокрутке", "Kaydırırken Klavyeyi Gizle", "Ocultar teclado al desplazar", "Tastatur beim Scrollen ausblenden", "Masquer le clavier au défilement");
+    }
+
+    public static String hideKeyboardScrollSub() {
+        return pick("Automatically hide keyboard when scrolling through chats", "بستن خودکار کیبورد هنگام اسکرول کردن در چت‌ها و گروه‌ها", "إغلاق لوحة المفاتيح تلقائياً عند التمرير في المحادثات", "Автоматически скрывать клавиатуру при прокрутке чата", "Sohbetlerde kaydırırken klavyeyi otomatik gizle", "Ocultar teclado automáticamente al desplazarse por chats", "Tastatur beim Scrollen in Chats automatisch schließen", "Fermer automatiquement le clavier en faisant défiler les chats");
+    }
+
     public static String autoDeleteSentMenu(int sec) {
         if (sec <= 0) {
             return pick("Auto-Delete My Sent: Off", "حذف خودکار پیام من: خاموش", "الحذف التلقائي لرسائلي: متوقف", "Автоудаление моих: Выкл", "Gönderdiklerimi Oto-Sil: Kapalı", "Auto-borrar mis envíos: No", "Eigene auto-löschen: Aus", "Auto-supprimer mes envois : Non");

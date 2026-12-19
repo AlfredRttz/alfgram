@@ -1258,6 +1258,8 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_ADD_TO_STICKERS_OR_MASKS = 9;
     public final static int OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC = 10;
     public final static int OPTION_ADD_TO_GIFS = 11;
+    public final static int OPTION_REPEAT = 990;
+    public final static int OPTION_COPY_PHOTO = 991;
     public final static int OPTION_EDIT = 12;
     public final static int OPTION_PIN = 13;
     public final static int OPTION_UNPIN = 14;
@@ -7051,6 +7053,8 @@ public class ChatActivity extends BaseFragment implements
                         groupEmojiPackHint.hide();
                     }
                     if (searchOtherButton != null && searchOtherButton.getVisibility() == View.VISIBLE && isKeyboardVisible()) {
+                        AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
+                    } else if (newState == RecyclerView.SCROLL_STATE_DRAGGING && org.telegram.messenger.AlfgramConfig.isHideKeyboardOnScroll() && isKeyboardVisible() && getParentActivity() != null) {
                         AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
                     }
                     releaseNewsAnchor();
@@ -32795,6 +32799,18 @@ public class ChatActivity extends BaseFragment implements
                 selectedObject = message;
                 selectedObjectGroup = groupedMessages;
                 fillMessageMenu(primaryMessage, icons, items, options);
+                if (selectedObject != null && selectedObject.isSent() && selectedObject.messageOwner != null && selectedObject.messageOwner.action == null && !selectedObject.isSponsored()) {
+                    if (currentChat == null || ChatObject.canSendMessages(currentChat)) {
+                        items.add(org.telegram.messenger.AlfgramStrings.repeatMessage());
+                        options.add(OPTION_REPEAT);
+                        icons.add(R.drawable.msg_forward_replace);
+                    }
+                    if (selectedObject.isPhoto()) {
+                        items.add(org.telegram.messenger.AlfgramStrings.copyPhoto());
+                        options.add(OPTION_COPY_PHOTO);
+                        icons.add(R.drawable.msg_copy);
+                    }
+                }
             }
 
             if (selectedObject != null && selectedObject.isHiddenSensitive() && !selectedObject.isMediaSpoilersRevealed) {
@@ -35637,6 +35653,36 @@ public class ChatActivity extends BaseFragment implements
                     BulletinFactory.of(this).createDownloadBulletin(BulletinFactory.FileType.GIF, themeDelegate).show();
                 }
                 chatActivityEnterView.addRecentGif(document);
+                break;
+            }
+            case OPTION_REPEAT: {
+                if (selectedObject != null) {
+                    ArrayList<MessageObject> repeatList = new ArrayList<>();
+                    if (selectedObjectGroup != null && selectedObjectGroup.messages != null && !selectedObjectGroup.messages.isEmpty()) {
+                        repeatList.addAll(selectedObjectGroup.messages);
+                    } else {
+                        repeatList.add(selectedObject);
+                    }
+                    getSendMessagesHelper().sendMessage(repeatList, dialog_id, true, false, !org.telegram.messenger.AlfgramConfig.isDefaultSilentSend(), 0, 0);
+                }
+                break;
+            }
+            case OPTION_COPY_PHOTO: {
+                if (selectedObject != null && selectedObject.messageOwner != null && getParentActivity() != null) {
+                    File photoFile = FileLoader.getInstance(currentAccount).getPathToMessage(selectedObject.messageOwner);
+                    if (photoFile != null && photoFile.exists()) {
+                        try {
+                            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", photoFile);
+                            android.content.ClipboardManager cm = (android.content.ClipboardManager) getParentActivity().getSystemService(Context.CLIPBOARD_SERVICE);
+                            if (cm != null) {
+                                cm.setPrimaryClip(android.content.ClipData.newUri(getParentActivity().getContentResolver(), "Photo", uri));
+                                BulletinFactory.of(this).createCopyBulletin(org.telegram.messenger.AlfgramStrings.photoCopied()).show();
+                            }
+                        } catch (Throwable e) {
+                            FileLog.e(e);
+                        }
+                    }
+                }
                 break;
             }
             case OPTION_SUGGESTION_EDIT_MESSAGE:

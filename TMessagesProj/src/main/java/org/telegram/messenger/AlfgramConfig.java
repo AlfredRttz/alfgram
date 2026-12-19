@@ -43,6 +43,7 @@ public final class AlfgramConfig {
     private static final String KEY_DEFAULT_SILENT_SEND = "default_silent_send";
     private static final String KEY_AUTO_DELETE_TIMERS = "auto_delete_timers";
     private static final String KEY_DATA_SAVER = "data_saver";
+    private static final String KEY_HIDE_KEYBOARD_ON_SCROLL = "hide_keyboard_on_scroll";
 
     public static final int DOUBLE_TAP_REACTION = 0;
     public static final int DOUBLE_TAP_REPLY = 1;
@@ -87,6 +88,7 @@ public final class AlfgramConfig {
     private static volatile boolean hideSponsored = true;
     private static volatile boolean defaultSilentSend = false;
     private static volatile boolean dataSaver = true;
+    private static volatile boolean hideKeyboardOnScroll = true;
 
     private static SharedPreferences getPrefs() {
         Context ctx = ApplicationLoader.applicationContext;
@@ -136,6 +138,7 @@ public final class AlfgramConfig {
             hideSponsored = prefs.getBoolean(KEY_HIDE_SPONSORED, true);
             defaultSilentSend = prefs.getBoolean(KEY_DEFAULT_SILENT_SEND, false);
             dataSaver = prefs.getBoolean(KEY_DATA_SAVER, true);
+            hideKeyboardOnScroll = prefs.getBoolean(KEY_HIDE_KEYBOARD_ON_SCROLL, true);
             AUTO_DELETE_TIMERS.clear();
             Set<String> timerSet = prefs.getStringSet(KEY_AUTO_DELETE_TIMERS, null);
             if (timerSet != null) {
@@ -308,6 +311,48 @@ public final class AlfgramConfig {
     public static boolean isDataSaver() { ensureLoaded(); return dataSaver; }
     public static boolean toggleDataSaver() {
         synchronized (LOCK) { ensureLoaded(); dataSaver = !dataSaver; saveBool(KEY_DATA_SAVER, dataSaver); return dataSaver; }
+    }
+
+    public static boolean isHideKeyboardOnScroll() { ensureLoaded(); return hideKeyboardOnScroll; }
+    public static boolean toggleHideKeyboardOnScroll() {
+        synchronized (LOCK) { ensureLoaded(); hideKeyboardOnScroll = !hideKeyboardOnScroll; saveBool(KEY_HIDE_KEYBOARD_ON_SCROLL, hideKeyboardOnScroll); return hideKeyboardOnScroll; }
+    }
+
+    private static final long[] ID_MILESTONES = {
+            1000000L, 2768409L, 7679610L, 11538514L, 23244551L, 45650000L,
+            100000000L, 175899000L, 285239600L, 420000000L, 600000000L,
+            850000000L, 1200000000L, 1700000000L, 2100000000L, 5000000000L,
+            5800000000L, 6600000000L, 7400000000L, 8200000000L, 9000000000L
+    };
+    private static final long[] DATE_MILESTONES = {
+            1380585600L, 1383264000L, 1388534400L, 1391212800L, 1396310400L, 1412121600L,
+            1435708800L, 1456790400L, 1480550400L, 1506816000L, 1533081600L,
+            1561939200L, 1590969600L, 1617235200L, 1635724800L, 1640995200L,
+            1672531200L, 1704067200L, 1735689600L, 1767225600L, 1798761600L
+    };
+
+    public static String estimateAccountCreationDate(long userId) {
+        if (userId <= 0) return null;
+        long ts;
+        if (userId <= ID_MILESTONES[0]) {
+            ts = DATE_MILESTONES[0];
+        } else if (userId >= ID_MILESTONES[ID_MILESTONES.length - 1]) {
+            ts = DATE_MILESTONES[DATE_MILESTONES.length - 1];
+        } else {
+            ts = DATE_MILESTONES[DATE_MILESTONES.length - 1];
+            for (int i = 1; i < ID_MILESTONES.length; i++) {
+                if (userId <= ID_MILESTONES[i]) {
+                    double ratio = (double) (userId - ID_MILESTONES[i - 1]) / (double) (ID_MILESTONES[i] - ID_MILESTONES[i - 1]);
+                    ts = DATE_MILESTONES[i - 1] + (long) (ratio * (DATE_MILESTONES[i] - DATE_MILESTONES[i - 1]));
+                    break;
+                }
+            }
+        }
+        java.util.Calendar cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        cal.setTimeInMillis(ts * 1000L);
+        int year = cal.get(java.util.Calendar.YEAR);
+        int month = cal.get(java.util.Calendar.MONTH) + 1;
+        return "~" + year + "/" + (month < 10 ? ("0" + month) : String.valueOf(month));
     }
 
     public static int getAutoDeleteTimerForDialog(long dialogId) {

@@ -14397,6 +14397,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             }
                         }
                         String label = dc > 0 ? ("ID  \u2022  DC" + dc) : "ID";
+                        if (userId > 0) {
+                            String estDate = org.telegram.messenger.AlfgramConfig.estimateAccountCreationDate(userId);
+                            if (estDate != null) {
+                                label += "  \u2022  " + estDate;
+                            }
+                        }
                         detailCell.setTextAndValue(String.valueOf(displayId), label, false);
                     } else if (position == noteRow) {
                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);

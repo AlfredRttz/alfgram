@@ -39,6 +39,7 @@ public class AlfgramSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader(AlfgramStrings.headerInterface()));
         items.add(SettingsActivity.SettingCell.Factory.of(918, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_language, AlfgramStrings.vazirmatnFontTitle(), AlfgramStrings.vazirmatnFontSub(), AlfgramStrings.onOff(AlfgramConfig.isCustomFont())));
+        items.add(SettingsActivity.SettingCell.Factory.of(927, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_chat, AlfgramStrings.hideKeyboardScrollTitle(), AlfgramStrings.hideKeyboardScrollSub(), AlfgramStrings.onOff(AlfgramConfig.isHideKeyboardOnScroll())));
         items.add(SettingsActivity.SettingCell.Factory.of(904, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_chat, AlfgramStrings.showSecondsTitle(), AlfgramStrings.showSecondsSub(), AlfgramStrings.onOff(AlfgramConfig.isShowSeconds())));
         items.add(SettingsActivity.SettingCell.Factory.of(915, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_account, AlfgramStrings.showIdDcTitle(), AlfgramStrings.showIdDcSub(), AlfgramStrings.onOff(AlfgramConfig.isShowIdAndDc())));
         items.add(SettingsActivity.SettingCell.Factory.of(905, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_power, AlfgramStrings.hideStoriesTitle(), AlfgramStrings.hideStoriesSub(), AlfgramStrings.onOff(AlfgramConfig.isHideStories())));
@@ -100,6 +101,7 @@ public class AlfgramSettingsActivity extends UniversalFragment {
             case 924: AlfgramConfig.toggleHideSponsored(); break;
             case 925: AlfgramConfig.toggleDefaultSilentSend(); break;
             case 926: AlfgramConfig.toggleDataSaver(); break;
+            case 927: AlfgramConfig.toggleHideKeyboardOnScroll(); break;
             default:
                 return;
         }
