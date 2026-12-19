@@ -42,10 +42,10 @@ public class FileUploadOperation {
     // Big files use the largest part the server accepts: each part costs roughly fixed time on the server.
     private static final int minUploadChunkSizeBig = 512;
     private static final int minUploadChunkSlowNetworkSize = 32;
-    private static final int initialRequestsCount = 4;
+    private static final int initialRequestsCount = 8;
     private static final int initialRequestsSlowNetworkCount = 1;
-    private static final int maxUploadingKBytes = 1024 * 4;
-    private static final int maxUploadingKBytesPremium = 1024 * 8;
+    private static final int maxUploadingKBytes = 1024 * 12;
+    private static final int maxUploadingKBytesPremium = 1024 * 16;
     private static final int maxUploadingSlowNetworkKBytes = 32;
 
     private int maxRequestsCount;
@@ -343,8 +343,10 @@ public class FileUploadOperation {
                 boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();
                 int uploadLimitKBytes = slowNetwork ? maxUploadingSlowNetworkKBytes : (isPremium ? maxUploadingKBytesPremium : maxUploadingKBytes);
                 maxRequestsCount = Math.max(1, uploadLimitKBytes / uploadChunkSize);
-                // Alfgram Speed Boost: balanced parallel upload sessions (fast without triggering FLOOD_WAIT or proxy saturation)
-                uploadConnectionsCount = isPremium ? (isBigFile ? 6 : 4) : (isBigFile || totalFileSize >= 2 * 1024 * 1024 ? 4 : 2);
+                // Alfgram Ultra Speed Boost: max out all 8 native upload sockets (tgnet UPLOAD_CONNECTIONS_COUNT = 8)
+                uploadConnectionsCount = (isBigFile || totalFileSize >= 2 * 1024 * 1024)
+                        ? ConnectionsManager.UploadConnectionsCountPremium
+                        : (totalFileSize >= 512 * 1024 ? 4 : 2);
 
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);
@@ -562,7 +564,7 @@ public class FileUploadOperation {
         currentPartNum++;
         currentUploadRequetsCount++;
         final int requestNumFinal = requestNum++;
-        final long currentRequestBytesOffset = currentRequestPartNum + currentRequestBytes;
+        final long currentRequestBytesOffset = readBytesCount;
         final int requestSize = finalRequest.getObjectSize() + 4;
         final int currentOperationGuid = operationGuid;
 

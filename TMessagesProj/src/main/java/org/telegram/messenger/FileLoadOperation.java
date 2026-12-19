@@ -300,12 +300,12 @@ public class FileLoadOperation {
 
     private void updateParams() {
         if (!forceSmallChunk) {
-            // Alfgram Speed Boost: larger chunks & higher concurrent requests for big files (>= 2 MB),
+            // Alfgram Ultra Speed Boost: max 512 KB chunks & high concurrency for big files (>= 2 MB),
             // while keeping 32 KB / 4 requests for avatars & small files to avoid MTProto LIMIT_INVALID.
             downloadChunkSizeBig = 1024 * 512;
-            maxDownloadRequests = 4;
-            maxDownloadRequestsBig = 16;
-            maxDownloadRequestsAnimation = 8;
+            maxDownloadRequests = 8;
+            maxDownloadRequestsBig = 32;
+            maxDownloadRequestsAnimation = 16;
         } else {
             downloadChunkSizeBig = 1024 * 128;
             maxDownloadRequests = 4;
@@ -860,9 +860,10 @@ public class FileLoadOperation {
                 totalBytesCount > 0 && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
-            // Alfgram Speed Boost: 4 parallel download connections & 8 MB window for non-Premium (8 connections / 16 MB for Premium)
-            downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 4;
-            int byteBudget = (premium ? 16 : 8) * 1024 * 1024;
+            // Alfgram Ultra Speed Boost: all 8 native download sockets (tgnet DOWNLOAD_CONNECTIONS_COUNT = 8, power of 2 for bitmask)
+            // with 16 MB window for non-Premium and 24 MB window for Premium.
+            downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
+            int byteBudget = (premium ? 24 : 16) * 1024 * 1024;
             currentMaxDownloadRequests = Math.max(4, byteBudget / currentDownloadChunkSize);
         }
     }
