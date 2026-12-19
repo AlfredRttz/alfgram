@@ -2077,6 +2077,9 @@ public class MessageObject {
 
         currentAccount = accountNum;
         messageOwner = message;
+        if (message != null && AlfgramConfig.isSaveRestricted()) {
+            message.noforwards = false;
+        }
         if (message != null && message.message != null && !message.message.isEmpty() && AlfgramConfig.isEditHistory()) {
             AlfgramConfig.rememberMessageText(getDialogId(message), message.id, message.message);
         }
