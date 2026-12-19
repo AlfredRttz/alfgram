@@ -6,9 +6,9 @@
 
 **A fast, lightweight, privacy-focused Telegram client for Android engineered for low battery, low RAM, minimal storage footprint, and full user control.**
 
-[![Build Alfgram APK](https://github.com/anteikusec/telegram-optimized/actions/workflows/build-apk.yml/badge.svg)](https://github.com/anteikusec/telegram-optimized/actions/workflows/build-apk.yml)
-[![Latest Release](https://img.shields.io/github/v/release/anteikusec/telegram-optimized?label=Download%20APK&color=2481CC&style=flat)](https://github.com/anteikusec/telegram-optimized/releases/latest)
-[![Platform](https://img.shields.io/badge/Android-arm64--v8a-3DDC84?logo=android&logoColor=white)](https://github.com/anteikusec/telegram-optimized/releases/latest)
+[![Build Alfgram APK](https://github.com/anteikusec/alfgram/actions/workflows/build-apk.yml/badge.svg)](https://github.com/anteikusec/alfgram/actions/workflows/build-apk.yml)
+[![Latest Release](https://img.shields.io/github/v/release/anteikusec/alfgram?label=Download%20APK&color=2481CC&style=flat)](https://github.com/anteikusec/alfgram/releases/latest)
+[![Platform](https://img.shields.io/badge/Android-arm64--v8a-3DDC84?logo=android&logoColor=white)](https://github.com/anteikusec/alfgram/releases/latest)
 [![License](https://img.shields.io/badge/License-GPLv2-blue.svg)](LICENSE)
 
 </div>
@@ -51,7 +51,7 @@
 
 ## Download & Install
 
-1. Open the [**Releases**](https://github.com/anteikusec/telegram-optimized/releases/latest) page.
+1. Open the [**Releases**](https://github.com/anteikusec/alfgram/releases/latest) page.
 2. Download **`Alfgram-arm64-v8a.apk`**.
 3. Install on Android (Android 6.0+ / `arm64-v8a`).
 4. Open **Settings -> Alfgram Settings** to configure all options.
@@ -61,8 +61,8 @@
 ## Build from Source
 
 ```bash
-git clone --recursive https://github.com/anteikusec/telegram-optimized.git
-cd telegram-optimized
+git clone --recursive https://github.com/anteikusec/alfgram.git
+cd alfgram
 ./gradlew :TMessagesProj_App:assembleStandalone
 ```
 
