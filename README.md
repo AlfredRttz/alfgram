@@ -11,8 +11,6 @@
 [![Platform](https://img.shields.io/badge/Android-arm64--v8a-3DDC84?logo=android&logoColor=white)](https://github.com/anteikusec/telegram-optimized/releases/latest)
 [![License](https://img.shields.io/badge/License-GPLv2-blue.svg)](LICENSE)
 
-[**Download Latest APK**](https://github.com/anteikusec/telegram-optimized/releases/latest) · [**Features**](#features) · [**Optimizations**](#performance--storage-optimizations) · [**Build from Source**](#build-from-source)
-
 </div>
 
 ---
@@ -33,7 +31,7 @@
 - **Hide Sponsored Ads:** Blocks channel sponsored messages and in-video ads before network requests are sent.
 - **Jump to First Message:** One-tap jump to the very first message in any DM, group, channel, or Saved Messages.
 - **Delete All My Messages:** Batch-delete all of your own messages in any supergroup from the chat menu with confirmation.
-- **Tap-to-Copy Numeric ID & DC:** Dedicated `ID • DC` row in every user, bot, group, and channel profile.
+- **Tap-to-Copy Numeric ID & DC:** Dedicated `ID / DC` row in every user, bot, group, and channel profile.
 - **Vazirmatn Typography & Multi-Language UI:** Clean Medium (500) body text and Bold (700) headings with instant UI localization across English, Persian, Arabic, Russian, Turkish, Spanish, German, and French.
 - **Additional Controls:** Forward No-Quote, customizable Double-Tap Action (Reaction / Reply / Copy / Forward), Show Seconds, Hide Stories, Hide All Chats Tab, Hide Similar Channels, Disable Next Channel, and Disable Proximity Sensor.
 
