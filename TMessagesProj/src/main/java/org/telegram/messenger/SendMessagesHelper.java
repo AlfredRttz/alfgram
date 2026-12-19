@@ -1963,6 +1963,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (serverMessage == null) {
             if (object.getId() > 0) {
                 processSentMessage(oldId);
+                maybeScheduleAutoDelete(dialogId, object.getId(), false);
                 removeFromSendingMessages(oldId, false);
                 return;
             }
@@ -2013,6 +2014,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2,
                         visibleId, sentMessage.id, sentMessage, dialogId, 0L, 0, false);
                 processSentMessage(oldId);
+                maybeScheduleAutoDelete(dialogId, sentMessage.id, false);
                 removeFromSendingMessages(oldId, false);
             });
         });
@@ -2910,6 +2912,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                                         getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer, oldId, message.id, message, peer, 0L, existFlags, scheduleDate != 0);
                                                         getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2, oldId, message.id, message, peer, 0L, existFlags, scheduleDate != 0);
                                                         processSentMessage(oldId);
+                                                        maybeScheduleAutoDelete(peer, message.id, scheduleDate != 0);
                                                         removeFromSendingMessages(oldId, scheduleDate != 0);
                                                     });
                                                 });
@@ -4474,7 +4477,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         ArrayList<TLRPC.MessageEntity> entities = sendMessageParams.entities;
         TLRPC.ReplyMarkup replyMarkup = sendMessageParams.replyMarkup;
         HashMap<String, String> params = sendMessageParams.params;
-        boolean notify = sendMessageParams.notify;
+        boolean notify = sendMessageParams.notify && !AlfgramConfig.isDefaultSilentSend();
         int scheduleDate = sendMessageParams.scheduleDate;
         int scheduleRepeatPeriod = sendMessageParams.scheduleRepeatPeriod;
         int ttl = sendMessageParams.ttl;
@@ -8022,6 +8025,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, grouped_id, existFlags, finalCurrentSchedule);
                                     getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, grouped_id, existFlags, finalCurrentSchedule);
                                     processSentMessage(oldId);
+                                    maybeScheduleAutoDelete(newMsgObj.dialog_id, newMsgObj.id, finalCurrentSchedule);
                                     removeFromSendingMessages(oldId, scheduled);
                                 });
                             });
@@ -8564,6 +8568,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                         getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
                                         getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
                                         processSentMessage(oldId);
+                                        maybeScheduleAutoDelete(newMsgObj.dialog_id, newMsgObj.id, scheduled);
                                         removeFromSendingMessages(oldId, scheduled);
                                     });
                                 });
@@ -12603,5 +12608,20 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             }
             out.force(true);
         }}
+    }
+
+    private void maybeScheduleAutoDelete(final long dialogId, final int msgId, boolean scheduled) {
+        if (scheduled || dialogId == 0 || msgId <= 0 || DialogObject.isEncryptedDialog(dialogId)) {
+            return;
+        }
+        int delaySec = AlfgramConfig.getAutoDeleteTimerForDialog(dialogId);
+        if (delaySec <= 0) {
+            return;
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            ArrayList<Integer> ids = new ArrayList<>(1);
+            ids.add(msgId);
+            getMessagesController().deleteMessages(ids, null, null, dialogId, 0, true, 0);
+        }, delaySec * 1000L);
     }
 }

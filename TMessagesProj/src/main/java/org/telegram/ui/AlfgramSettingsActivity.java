@@ -49,6 +49,7 @@ public class AlfgramSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(AlfgramStrings.headerChatMedia()));
+        items.add(SettingsActivity.SettingCell.Factory.of(925, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_sounds, AlfgramStrings.defaultSilentSendTitle(), AlfgramStrings.defaultSilentSendSub(), AlfgramStrings.onOff(AlfgramConfig.isDefaultSilentSend())));
         items.add(SettingsActivity.SettingCell.Factory.of(923, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_language, AlfgramStrings.freeTranslatorTitle(), AlfgramStrings.freeTranslatorSub(), AlfgramStrings.onOff(AlfgramConfig.isFreeTranslator())));
         items.add(SettingsActivity.SettingCell.Factory.of(912, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_chat, AlfgramStrings.forwardNoQuoteTitle(), AlfgramStrings.forwardNoQuoteSub(), AlfgramStrings.onOff(AlfgramConfig.isForwardNoQuote())));
         items.add(SettingsActivity.SettingCell.Factory.of(917, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_chat, AlfgramStrings.doubleTapTitle(), AlfgramStrings.doubleTapSub(), AlfgramConfig.getDoubleTapActionLabel()));
@@ -96,6 +97,7 @@ public class AlfgramSettingsActivity extends UniversalFragment {
             case 922: AlfgramConfig.toggleGhostStayOffline(); break;
             case 923: AlfgramConfig.toggleFreeTranslator(); break;
             case 924: AlfgramConfig.toggleHideSponsored(); break;
+            case 925: AlfgramConfig.toggleDefaultSilentSend(); break;
             default:
                 return;
         }

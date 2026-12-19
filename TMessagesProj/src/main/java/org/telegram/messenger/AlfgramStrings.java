@@ -333,4 +333,36 @@ public final class AlfgramStrings {
             default: return count > 0 ? ("Removed your reactions from " + count + " messages") : "No reactions found to remove";
         }
     }
+
+    public static String defaultSilentSendTitle() {
+        return pick("Always Send Silently", "ارسال بی‌صدا پیش‌فرض", "الإرسال بصمت دائماً", "Всегда отправлять без звука", "Her Zaman Sessiz Gönder", "Enviar siempre en silencio", "Immer lautlos senden", "Toujours envoyer sans son");
+    }
+
+    public static String defaultSilentSendSub() {
+        return pick("Send messages & GIFs without notification sound by default", "ارسال پیام‌ها و گیف‌ها بدون صدا و نوتیفیکیشن به‌صورت پیش‌فرض", "إرسال الرسائل والصور المتحركة بدون صوت إشعار تلقائياً", "Отправлять сообщения и GIF без уведомления по умолчанию", "Mesajları ve GIF'leri varsayılan olarak sessiz gönder", "Enviar mensajes y GIFs sin sonido por defecto", "Nachrichten und GIFs standardmäßig stumm senden", "Envoyer les messages et GIFs sans son par défaut");
+    }
+
+    public static String autoDeleteSentMenu(int sec) {
+        if (sec <= 0) {
+            return pick("Auto-Delete My Sent: Off", "حذف خودکار پیام من: خاموش", "الحذف التلقائي لرسائلي: متوقف", "Автоудаление моих: Выкл", "Gönderdiklerimi Oto-Sil: Kapalı", "Auto-borrar mis envíos: No", "Eigene auto-löschen: Aus", "Auto-supprimer mes envois : Non");
+        }
+        switch (lang()) {
+            case "fa": return "حذف خودکار پیام من: " + sec + " ثانیه";
+            case "ar": return "الحذف التلقائي لرسائلي: " + sec + " ث";
+            case "ru": return "Автоудаление моих: " + sec + "с";
+            default: return "Auto-Delete My Sent: " + sec + "s";
+        }
+    }
+
+    public static String autoDeleteSentToast(int sec) {
+        if (sec <= 0) {
+            return pick("Auto-delete for your sent messages disabled", "حذف خودکار پیام‌های ارسالی شما خاموش شد", "تم إيقاف الحذف التلقائي لرسائلك", "Автоудаление ваших сообщений выключено", "Gönderdiğin mesajlar için oto-silme kapatıldı", "Auto-borrado de tus mensajes desactivado", "Automatisches Löschen deaktiviert", "Suppression automatique désactivée");
+        }
+        switch (lang()) {
+            case "fa": return "پیام‌ها و گیف‌های ارسالی شما بعد از " + sec + " ثانیه خودکار پاک می‌شوند";
+            case "ar": return "سيتم حذف رسائلك تلقائياً بعد " + sec + " ثانية";
+            case "ru": return "Ваши сообщения будут удаляться через " + sec + " сек.";
+            default: return "Your sent messages & GIFs will auto-delete after " + sec + "s";
+        }
+    }
 }

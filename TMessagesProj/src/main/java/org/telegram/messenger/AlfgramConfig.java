@@ -40,6 +40,8 @@ public final class AlfgramConfig {
     private static final String KEY_HIDE_SPONSORED = "hide_sponsored";
     private static final String KEY_GHOST_EXCLUDED = "ghost_excluded_dialogs";
     private static final String KEY_GHOST_INCLUDED = "ghost_included_dialogs";
+    private static final String KEY_DEFAULT_SILENT_SEND = "default_silent_send";
+    private static final String KEY_AUTO_DELETE_TIMERS = "auto_delete_timers";
 
     public static final int DOUBLE_TAP_REACTION = 0;
     public static final int DOUBLE_TAP_REPLY = 1;
@@ -53,6 +55,7 @@ public final class AlfgramConfig {
     private static final LinkedHashMap<Long, String> MESSAGE_TEXT_CACHE = new LinkedHashMap<>();
     private static final HashSet<Long> GHOST_EXCLUDED = new HashSet<>();
     private static final HashSet<Long> GHOST_INCLUDED = new HashSet<>();
+    private static final java.util.HashMap<Long, Integer> AUTO_DELETE_TIMERS = new java.util.HashMap<>();
     private static final ThreadLocal<Boolean> ALLOW_READ_ONCE = new ThreadLocal<>();
     private static volatile boolean historyLoaded;
 
@@ -81,6 +84,7 @@ public final class AlfgramConfig {
     private static volatile boolean ghostStayOffline = false;
     private static volatile boolean freeTranslator = true;
     private static volatile boolean hideSponsored = true;
+    private static volatile boolean defaultSilentSend = false;
 
     private static SharedPreferences getPrefs() {
         Context ctx = ApplicationLoader.applicationContext;
@@ -128,6 +132,24 @@ public final class AlfgramConfig {
             ghostMode = ghostDontRead || ghostDontReadStories || ghostDontSendTyping || ghostStayOffline;
             freeTranslator = prefs.getBoolean(KEY_FREE_TRANSLATOR, true);
             hideSponsored = prefs.getBoolean(KEY_HIDE_SPONSORED, true);
+            defaultSilentSend = prefs.getBoolean(KEY_DEFAULT_SILENT_SEND, false);
+            AUTO_DELETE_TIMERS.clear();
+            Set<String> timerSet = prefs.getStringSet(KEY_AUTO_DELETE_TIMERS, null);
+            if (timerSet != null) {
+                for (String entry : timerSet) {
+                    int idx = entry.indexOf(':');
+                    if (idx > 0) {
+                        try {
+                            long did = Long.parseLong(entry.substring(0, idx));
+                            int sec = Integer.parseInt(entry.substring(idx + 1));
+                            if (sec > 0) {
+                                AUTO_DELETE_TIMERS.put(did, sec);
+                            }
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                }
+            }
             GHOST_EXCLUDED.clear();
             Set<String> excludedSet = prefs.getStringSet(KEY_GHOST_EXCLUDED, null);
             if (excludedSet != null) {
@@ -273,6 +295,49 @@ public final class AlfgramConfig {
     public static boolean isHideSponsored() { ensureLoaded(); return hideSponsored; }
     public static boolean toggleHideSponsored() {
         synchronized (LOCK) { ensureLoaded(); hideSponsored = !hideSponsored; saveBool(KEY_HIDE_SPONSORED, hideSponsored); return hideSponsored; }
+    }
+
+    public static boolean isDefaultSilentSend() { ensureLoaded(); return defaultSilentSend; }
+    public static boolean toggleDefaultSilentSend() {
+        synchronized (LOCK) { ensureLoaded(); defaultSilentSend = !defaultSilentSend; saveBool(KEY_DEFAULT_SILENT_SEND, defaultSilentSend); return defaultSilentSend; }
+    }
+
+    public static int getAutoDeleteTimerForDialog(long dialogId) {
+        if (dialogId == 0) return 0;
+        ensureLoaded();
+        synchronized (LOCK) {
+            Integer v = AUTO_DELETE_TIMERS.get(dialogId);
+            return v != null ? v : 0;
+        }
+    }
+
+    public static int cycleAutoDeleteTimerForDialog(long dialogId) {
+        if (dialogId == 0) return 0;
+        synchronized (LOCK) {
+            ensureLoaded();
+            Integer curObj = AUTO_DELETE_TIMERS.get(dialogId);
+            int cur = curObj != null ? curObj : 0;
+            int next;
+            if (cur == 0) next = 5;
+            else if (cur == 5) next = 15;
+            else if (cur == 15) next = 30;
+            else if (cur == 30) next = 60;
+            else next = 0;
+            if (next > 0) {
+                AUTO_DELETE_TIMERS.put(dialogId, next);
+            } else {
+                AUTO_DELETE_TIMERS.remove(dialogId);
+            }
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                HashSet<String> out = new HashSet<>(AUTO_DELETE_TIMERS.size());
+                for (java.util.Map.Entry<Long, Integer> e : AUTO_DELETE_TIMERS.entrySet()) {
+                    out.add(e.getKey() + ":" + e.getValue());
+                }
+                prefs.edit().putStringSet(KEY_AUTO_DELETE_TIMERS, out).apply();
+            }
+            return next;
+        }
     }
 
     public static boolean isGhostExcluded(long dialogId) {
