@@ -7791,6 +7791,20 @@ public class Theme {
             chat_msgTextPaintTwoEmoji.setTextSize(dp(24 + 14));
             chat_msgTextPaintThreeEmoji.setTextSize(dp(20 + 10));
             chat_msgTextPaint.setTextSize(dp(SharedConfig.fontSize));
+            if (org.telegram.messenger.AlfgramConfig.isCustomFont()) {
+                Typeface alfMsgFont = AndroidUtilities.getTypeface("fonts/vazirmatn_medium.ttf");
+                Typeface alfBoldFont = AndroidUtilities.bold();
+                if (alfMsgFont != null) {
+                    chat_msgTextPaint.setTypeface(alfMsgFont);
+                    chat_replyTextPaint.setTypeface(alfMsgFont);
+                    chat_quoteTextPaint.setTypeface(alfMsgFont);
+                }
+                if (alfBoldFont != null) {
+                    chat_namePaint.setTypeface(alfBoldFont);
+                    chat_replyNamePaint.setTypeface(alfBoldFont);
+                    chat_msgBotButtonPaint.setTypeface(alfBoldFont);
+                }
+            }
             chat_msgGameTextPaint.setTextSize(dp(14));
             chat_msgBotButtonPaint.setTextSize(dp(15));
             float smallerDp = (2 * SharedConfig.fontSize + 10) / 3f; // 6f + SharedConfig.fontSize / 2f;

@@ -799,8 +799,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 c.drawCircle(size / 2f, size / 2f, size / 2f, paint);
                 Drawable d = ApplicationLoader.applicationContext.getResources().getDrawable(R.mipmap.icon_foreground_sa);
                 if (d != null) {
-                    int pad = (int) (size * 0.08f);
-                    d.setBounds(pad, pad, size - pad, size - pad);
+                    int expand = (int) (size * 0.22f);
+                    d.setBounds(-expand, -expand, size + expand, size + expand);
                     d.draw(c);
                 }
                 return bm;
@@ -966,15 +966,20 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void updateColors(boolean fromTheme) {
-        startMessagingButtonBackground.setColors(new int[]{getThemedColor(Theme.key_featuredStickers_addButton), getThemedColor(Theme.key_featuredStickers_addButton2)});
+        final boolean dark = Theme.isCurrentThemeDark();
+        final int brown1 = dark ? 0xFF5A3820 : 0xFF7B4F2C;
+        final int brown2 = dark ? 0xFF472B17 : 0xFF633E21;
+        final int brownPressed = dark ? 0xFF3A2212 : 0xFF513119;
+        final int brownAccent = dark ? 0xFFC89B74 : 0xFF6B4226;
+        startMessagingButtonBackground.setColors(new int[]{brown1, brown2});
         if (logoDrawable != null) {
             logoDrawable.setColorFilter(Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultTitle), 0.9f), PorterDuff.Mode.MULTIPLY);
         }
         fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-        switchLanguageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
-        startMessagingButton.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
-        startMessagingButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(24), Color.TRANSPARENT, Theme.getColor(Theme.key_featuredStickers_addButtonPressed)));
-        darkThemeDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_addButton), PorterDuff.Mode.SRC_IN));
+        switchLanguageTextView.setTextColor(brownAccent);
+        startMessagingButton.setTextColor(0xFFFFFFFF);
+        startMessagingButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(24), Color.TRANSPARENT, brownPressed));
+        darkThemeDrawable.setColorFilter(new PorterDuffColorFilter(brownAccent, PorterDuff.Mode.SRC_IN));
         bottomPages.invalidate();
         glTexturesColor = Theme.getColor(Theme.key_windowBackgroundWhite);
         if (fromTheme) {
@@ -1016,8 +1021,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             if (fragmentView == null) {
                 return;
             }
-            final int buttonColor1 = getThemedColor(Theme.key_featuredStickers_addButton);
-            final int buttonColor2 = getThemedColor(Theme.key_featuredStickers_addButton2);
+            final boolean dark = Theme.isCurrentThemeDark();
+            final int buttonColor1 = dark ? 0xFF5A3820 : 0xFF7B4F2C;
+            final int buttonColor2 = dark ? 0xFF472B17 : 0xFF633E21;
+            final int brownPressed = dark ? 0xFF3A2212 : 0xFF513119;
+            final int brownAccent = dark ? 0xFFC89B74 : 0xFF6B4226;
             if (startMessagingButtonBackground != null && (buttonColor1 != lastButtonColor1 || buttonColor2 != lastButtonColor2)) {
                 lastButtonColor1 = buttonColor1;
                 lastButtonColor2 = buttonColor2;
@@ -1030,13 +1038,13 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             }
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
             if (switchLanguageTextView != null) {
-                switchLanguageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
+                switchLanguageTextView.setTextColor(brownAccent);
             }
             if (startMessagingButton != null) {
-                startMessagingButton.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
-                Theme.setSelectorDrawableColor(startMessagingButton.getBackground(), Theme.getColor(Theme.key_featuredStickers_addButtonPressed), true);
+                startMessagingButton.setTextColor(0xFFFFFFFF);
+                Theme.setSelectorDrawableColor(startMessagingButton.getBackground(), brownPressed, true);
             }
-            final int darkThemeColor = Theme.getColor(Theme.key_featuredStickers_addButton);
+            final int darkThemeColor = brownAccent;
             if (darkThemeDrawable != null && darkThemeColor != lastDarkThemeColor) {
                 lastDarkThemeColor = darkThemeColor;
                 darkThemeDrawable.setColorFilter(new PorterDuffColorFilter(darkThemeColor, PorterDuff.Mode.SRC_IN));

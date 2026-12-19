@@ -2521,6 +2521,7 @@ public class AndroidUtilities {
     public static void clearTypefaceCache() {
         synchronized (typefaceCache) {
             typefaceCache.clear();
+            mediumTypeface = null;
         }
     }
 

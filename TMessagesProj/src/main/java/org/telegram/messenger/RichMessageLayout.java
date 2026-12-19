@@ -389,6 +389,13 @@ public class RichMessageLayout {
         density = AndroidUtilities.density;
         textPaint.setTextSize(dp(SharedConfig.fontSize));
         numTextPaint.setTextSize(dp(SharedConfig.fontSize));
+        if (AlfgramConfig.isCustomFont()) {
+            android.graphics.Typeface alfTf = AndroidUtilities.getTypeface("fonts/vazirmatn_medium.ttf");
+            if (alfTf != null) {
+                textPaint.setTypeface(alfTf);
+                numTextPaint.setTypeface(alfTf);
+            }
+        }
         isPart = false;
 
         richMessage = null;
