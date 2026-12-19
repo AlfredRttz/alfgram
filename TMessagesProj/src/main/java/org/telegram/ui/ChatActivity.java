@@ -1689,6 +1689,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int go_to_first_message = 999;
     private final static int delete_all_my_messages = 998;
     private final static int toggle_ghost_exclusion = 997;
+    private final static int remove_my_reactions = 996;
     private final static int delete_chat = 16;
     private final static int share_contact = 17;
     private final static int mute = 18;
@@ -3985,6 +3986,15 @@ public class ChatActivity extends BaseFragment implements
                         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
                         showDialog(builder.create());
                     }
+                } else if (id == remove_my_reactions) {
+                    if (getParentActivity() != null && dialog_id != 0) {
+                        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+                        builder.setTitle(org.telegram.messenger.AlfgramStrings.removeMyReactions());
+                        builder.setMessage(org.telegram.messenger.AlfgramStrings.removeMyReactionsConfirm());
+                        builder.setPositiveButton(LocaleController.getString(R.string.OK), (dialogInterface, i) -> scanAndRemoveMyReactions(0, 0, new ArrayList<>()));
+                        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                        showDialog(builder.create());
+                    }
                 } else if (id == clear_history || id == delete_chat || id == auto_delete_timer) {
                     if (getParentActivity() == null) {
                         return;
@@ -4564,6 +4574,7 @@ public class ChatActivity extends BaseFragment implements
                 if (currentChat != null && ChatObject.isMegagroup(currentChat)) {
                     headerItem.lazilyAddSubItem(delete_all_my_messages, R.drawable.msg_delete, org.telegram.messenger.AlfgramStrings.deleteAllMyMessages());
                 }
+                headerItem.lazilyAddSubItem(remove_my_reactions, R.drawable.msg_reactions2, org.telegram.messenger.AlfgramStrings.removeMyReactions());
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
@@ -13171,6 +13182,64 @@ public class ChatActivity extends BaseFragment implements
         } else if (chatInfo instanceof TLRPC.TL_channelFull) {
             URLSpanBotCommand.enabled = !chatInfo.bot_info.isEmpty() && currentChat != null && currentChat.megagroup;
         }
+    }
+
+    private void scanAndRemoveMyReactions(final int offsetId, final int scannedPages, final ArrayList<Integer> targetMsgIds) {
+        if (dialog_id == 0) {
+            return;
+        }
+        TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+        req.peer = getMessagesController().getInputPeer(dialog_id);
+        req.offset_id = offsetId;
+        req.limit = 100;
+        getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (response instanceof TLRPC.messages_Messages) {
+                TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                int minId = Integer.MAX_VALUE;
+                for (int i = 0; i < res.messages.size(); i++) {
+                    TLRPC.Message m = res.messages.get(i);
+                    if (m != null && m.id > 0) {
+                        if (m.id < minId) {
+                            minId = m.id;
+                        }
+                        if (m.reactions != null && m.reactions.results != null) {
+                            for (int r = 0; r < m.reactions.results.size(); r++) {
+                                TLRPC.ReactionCount rc = m.reactions.results.get(r);
+                                if (rc != null && rc.chosen) {
+                                    targetMsgIds.add(m.id);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (res.messages.size() >= 100 && scannedPages < 9 && minId < Integer.MAX_VALUE && minId != offsetId) {
+                    final int nextOffset = minId;
+                    AndroidUtilities.runOnUIThread(() -> scanAndRemoveMyReactions(nextOffset, scannedPages + 1, targetMsgIds), 150);
+                    return;
+                }
+            }
+            removeMyReactionsQueue(targetMsgIds, 0);
+        }));
+    }
+
+    private void removeMyReactionsQueue(final ArrayList<Integer> msgIds, final int index) {
+        if (index >= msgIds.size() || dialog_id == 0) {
+            if (getParentActivity() != null) {
+                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfgramStrings.removedMyReactionsCount(index)).show();
+            }
+            return;
+        }
+        TLRPC.TL_messages_sendReaction req = new TLRPC.TL_messages_sendReaction();
+        req.peer = getMessagesController().getInputPeer(dialog_id);
+        req.msg_id = msgIds.get(index);
+        req.flags = 0;
+        getConnectionsManager().sendRequest(req, (response, error) -> {
+            if (response instanceof TLRPC.Updates) {
+                getMessagesController().processUpdates((TLRPC.Updates) response, false);
+            }
+            AndroidUtilities.runOnUIThread(() -> removeMyReactionsQueue(msgIds, index + 1), 250);
+        });
     }
 
     private void deleteAllMyMessagesInGroup(final int offsetId, final int deletedTotal) {

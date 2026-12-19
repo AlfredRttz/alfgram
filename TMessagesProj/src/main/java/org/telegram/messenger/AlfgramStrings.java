@@ -308,4 +308,21 @@ public final class AlfgramStrings {
             default: return count > 0 ? ("Deleted " + count + " of your messages") : "No messages found to delete";
         }
     }
+
+    public static String removeMyReactions() {
+        return pick("Remove My Reactions", "برداشتن ری‌اکشن‌های من", "إزالة تفاعلاتي", "Убрать мои реакции", "Tepkilerimi Kaldır", "Quitar mis reacciones", "Meine Reaktionen entfernen", "Retirer mes réactions");
+    }
+
+    public static String removeMyReactionsConfirm() {
+        return pick("Remove all your reactions from the last 1,000 messages in this chat?", "ری‌اکشن‌های شما از روی ۱۰۰۰ پیام اخیر این چت/گروه برداشته بشه؟", "إزالة جميع تفاعلاتك من آخر 1000 رسالة في هذه المحادثة؟", "Убрать все ваши реакции с последних 1000 сообщений?", "Bu sohbetteki son 1000 mesajdan tüm tepkilerin kaldırılsın mı?", "¿Quitar todas tus reacciones de los últimos 1000 mensajes?", "Alle deine Reaktionen aus den letzten 1000 Nachrichten entfernen?", "Retirer toutes vos réactions des 1000 derniers messages ?");
+    }
+
+    public static String removedMyReactionsCount(int count) {
+        switch (lang()) {
+            case "fa": return count > 0 ? ("ری‌اکشن شما از روی " + count + " پیام برداشته شد") : "هیچ ری‌اکشنی از شما پیدا نشد";
+            case "ar": return count > 0 ? ("تمت إزالة تفاعلك من " + count + " رسالة") : "لم يتم العثور على تفاعلات";
+            case "ru": return count > 0 ? ("Убрано реакций: " + count) : "Реакции не найдены";
+            default: return count > 0 ? ("Removed your reactions from " + count + " messages") : "No reactions found to remove";
+        }
+    }
 }
