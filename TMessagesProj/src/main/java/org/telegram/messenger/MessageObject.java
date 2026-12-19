@@ -2080,14 +2080,20 @@ public class MessageObject {
         if (message != null && AlfgramConfig.isSaveRestricted()) {
             message.noforwards = false;
         }
-        if (message != null && message.message != null && !message.message.isEmpty() && AlfgramConfig.isEditHistory()) {
-            AlfgramConfig.rememberMessageText(getDialogId(message), message.id, message.message);
+        if (message != null && message.message != null && !message.message.isEmpty()) {
+            AlfgramConfig.upgradeLegacyEditHistory(message);
+            if (AlfgramConfig.isEditHistory()) {
+                AlfgramConfig.rememberMessageText(getDialogId(message), message.id, message.message);
+            }
         }
         replyMessageObject = replyToMessage;
         eventId = eid;
         wasUnread = !messageOwner.out && messageOwner.unread;
 
         if (message.replyMessage != null) {
+            if (message.replyMessage.message != null && AlfgramConfig.hasEditHistorySuffix(message.replyMessage.message)) {
+                message.replyMessage.message = AlfgramConfig.stripEditHistorySuffix(message.replyMessage.message);
+            }
             replyMessageObject = new MessageObject(currentAccount, message.replyMessage, null, users, chats, sUsers, sChats, false, checkMediaExists, eid);
         }
 

@@ -792,6 +792,37 @@ public final class AlfgramConfig {
         return (isRtlText(clean) ? "\u200F\u270E " : "\u200E\u270E ") + clean;
     }
 
+    public static void upgradeLegacyEditHistory(org.telegram.tgnet.TLRPC.Message message) {
+        if (message == null || message.message == null || message.message.isEmpty()) return;
+        int idx = message.message.indexOf(EDIT_HISTORY_LEGACY_MARKER);
+        if (idx < 0) return;
+        String mainText = message.message.substring(0, idx);
+        String rawPrev = message.message.substring(idx + EDIT_HISTORY_LEGACY_MARKER.length());
+        if (rawPrev.endsWith("]")) {
+            rawPrev = rawPrev.substring(0, rawPrev.length() - 1);
+        }
+        if (!isEditHistory()) {
+            message.message = mainText;
+            return;
+        }
+        String formattedPrev = formatEditHistoryLine(rawPrev);
+        if (formattedPrev == null) {
+            message.message = mainText;
+            return;
+        }
+        int quoteStart = mainText.length() + 1;
+        message.message = mainText + "\n" + formattedPrev;
+        if (message.entities == null) {
+            message.entities = new ArrayList<>();
+        }
+        org.telegram.tgnet.TLRPC.TL_messageEntityBlockquote quoteEntity = new org.telegram.tgnet.TLRPC.TL_messageEntityBlockquote();
+        quoteEntity.offset = quoteStart;
+        quoteEntity.length = formattedPrev.length();
+        quoteEntity.collapsed = rawPrev.length() > 120;
+        message.entities.add(quoteEntity);
+        message.flags |= org.telegram.tgnet.TLRPC.MESSAGE_FLAG_HAS_ENTITIES;
+    }
+
     public static void rememberMessageText(long dialogId, int msgId, String text) {
         if (msgId <= 0 || text == null || text.isEmpty() || !isEditHistory()) {
             return;
