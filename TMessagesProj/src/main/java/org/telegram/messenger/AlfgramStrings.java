@@ -270,4 +270,42 @@ public final class AlfgramStrings {
     public static String disableProximitySub() {
         return pick("Prevent screen-off / earpiece switch on voice notes", "جلوگیری از خاموش شدن صفحه هنگام گوش دادن به ویس", "منع إطفاء الشاشة عند الاستماع للرسائل الصوتية", "Не гасить экран при прослушивании голосовых", "Sesli mesajlarda ekranın kapanmasını engelle", "Evitar apagar pantalla al escuchar audios", "Bildschirm bei Sprachnachrichten an lassen", "Empêcher l'extinction lors des vocaux");
     }
+
+    public static String hideSponsoredTitle() {
+        return pick("Hide Sponsored Ads", "حذف تبلیغات کانال‌ها", "إخفاء الإعلانات الممولة", "Скрыть рекламу в каналах", "Sponsorlu Reklamları Gizle", "Ocultar anuncios patrocinados", "Gesponserte Werbung ausblenden", "Masquer les publicités");
+    }
+    public static String hideSponsoredSub() {
+        return pick("Remove sponsored messages & video ads in channels", "مخفی کردن پیام‌های اسپانسری و تبلیغات ویدیویی کانال‌ها", "إزالة الرسائل الممولة وإعلانات الفيديو", "Убрать рекламные посты и видеорекламу", "Kanallardaki sponsorlu mesajları kaldır", "Quitar mensajes patrocinados en canales", "Werbung in Kanälen entfernen", "Supprimer les messages sponsorisés");
+    }
+
+    public static String ghostExcludeMenu(boolean excluded) {
+        if (excluded) {
+            return pick("Ghost Mode: Excluded (Tap to Enable)", "حالت روح: استثنا شده (لمس برای فعال‌سازی)", "وضع الشبح: مستثنى", "Призрак: исключён", "Hayalet: Hariç Tutuldu", "Fantasma: Excluido", "Geist: Ausgenommen", "Fantôme : Exclu");
+        }
+        return pick("Exclude Chat from Ghost Mode", "استثنا کردن این چت از حالت روح", "استثناء المحادثة من وضع الشبح", "Исключить чат из режима призрака", "Sohbeti Hayalet Modundan Hariç Tut", "Excluir chat del modo fantasma", "Chat vom Geistermodus ausnehmen", "Exclure ce chat du mode fantôme");
+    }
+
+    public static String ghostExcludeToast(boolean excluded) {
+        if (excluded) {
+            return pick("Chat excluded from Ghost Mode", "این چت از حالت روح استثنا شد", "تم استثناء المحادثة من وضع الشبح", "Чат исключён из режима призрака", "Sohbet Hayalet Modundan hariç tutuldu", "Chat excluido del modo fantasma", "Chat vom Geistermodus ausgenommen", "Chat exclu du mode fantôme");
+        }
+        return pick("Ghost Mode active for this chat", "حالت روح برای این چت فعال شد", "وضع الشبح مفعّل لهذه المحادثة", "Режим призрака включён для чата", "Bu sohbet için Hayalet Modu aktif", "Modo fantasma activo para este chat", "Geistermodus für diesen Chat aktiv", "Mode fantôme actif pour ce chat");
+    }
+
+    public static String deleteAllMyMessages() {
+        return pick("Delete All My Messages", "حذف همه پیام‌های من در گروه", "حذف جميع رسائلي", "Удалить все мои сообщения", "Tüm Mesajlarımı Sil", "Eliminar todos mis mensajes", "Alle meine Nachrichten löschen", "Supprimer tous mes messages");
+    }
+
+    public static String deleteAllMyMessagesConfirm() {
+        return pick("Are you sure you want to delete all your messages in this group?", "مطمئنی می‌خوای تمام پیام‌های خودت در این گروه رو یکجا پاک کنی؟", "هل أنت متأكد من حذف جميع رسائلك في هذه المجموعة؟", "Вы уверены, что хотите удалить все свои сообщения в этой группе?", "Bu gruptaki tüm mesajlarını silmek istediğine emin misin?", "¿Seguro que quieres eliminar todos tus mensajes en este grupo?", "Möchtest du wirklich alle deine Nachrichten in dieser Gruppe löschen?", "Voulez-vous vraiment supprimer tous vos messages dans ce groupe ?");
+    }
+
+    public static String deletedMyMessagesCount(int count) {
+        switch (lang()) {
+            case "fa": return count > 0 ? (count + " پیام شما حذف شد") : "پیامی از شما پیدا نشد";
+            case "ar": return count > 0 ? ("تم حذف " + count + " رسالة") : "لم يتم العثور على رسائل";
+            case "ru": return count > 0 ? ("Удалено сообщений: " + count) : "Сообщений не найдено";
+            default: return count > 0 ? ("Deleted " + count + " of your messages") : "No messages found to delete";
+        }
+    }
 }

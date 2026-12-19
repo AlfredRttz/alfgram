@@ -1336,7 +1336,8 @@ public class StoriesController {
     }
 
     public boolean markStoryAsRead(TL_stories.PeerStories userStories, TL_stories.StoryItem storyItem, boolean profile) {
-        if (AlfgramConfig.shouldBlockStoryRead()) {
+        long storyPeerId = userStories != null && userStories.peer != null ? DialogObject.getPeerDialogId(userStories.peer) : 0;
+        if (AlfgramConfig.shouldBlockStoryRead(storyPeerId)) {
             return false;
         }
         if (storyItem == null || userStories == null) {

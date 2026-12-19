@@ -3,10 +3,13 @@ package org.telegram.messenger;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class AlfgramConfig {
 
@@ -34,6 +37,8 @@ public final class AlfgramConfig {
     private static final String KEY_GHOST_DONT_SEND_TYPING = "ghost_dont_send_typing";
     private static final String KEY_GHOST_STAY_OFFLINE = "ghost_stay_offline";
     private static final String KEY_FREE_TRANSLATOR = "free_translator";
+    private static final String KEY_HIDE_SPONSORED = "hide_sponsored";
+    private static final String KEY_GHOST_EXCLUDED = "ghost_excluded_dialogs";
 
     public static final int DOUBLE_TAP_REACTION = 0;
     public static final int DOUBLE_TAP_REPLY = 1;
@@ -45,7 +50,9 @@ public final class AlfgramConfig {
     private static final Object LOCK = new Object();
     private static final LinkedHashSet<Long> DELETED_KEYS = new LinkedHashSet<>();
     private static final LinkedHashMap<Long, String> MESSAGE_TEXT_CACHE = new LinkedHashMap<>();
+    private static final HashSet<Long> GHOST_EXCLUDED = new HashSet<>();
     private static final ThreadLocal<Boolean> ALLOW_READ_ONCE = new ThreadLocal<>();
+    private static volatile boolean historyLoaded;
 
     private static volatile boolean loaded;
     private static volatile boolean ghostMode = false;
@@ -71,6 +78,7 @@ public final class AlfgramConfig {
     private static volatile boolean ghostDontSendTyping = true;
     private static volatile boolean ghostStayOffline = true;
     private static volatile boolean freeTranslator = true;
+    private static volatile boolean hideSponsored = true;
 
     private static SharedPreferences getPrefs() {
         Context ctx = ApplicationLoader.applicationContext;
@@ -115,7 +123,19 @@ public final class AlfgramConfig {
             ghostDontSendTyping = prefs.getBoolean(KEY_GHOST_DONT_SEND_TYPING, true);
             ghostStayOffline = prefs.getBoolean(KEY_GHOST_STAY_OFFLINE, true);
             freeTranslator = prefs.getBoolean(KEY_FREE_TRANSLATOR, true);
+            hideSponsored = prefs.getBoolean(KEY_HIDE_SPONSORED, true);
+            GHOST_EXCLUDED.clear();
+            Set<String> excludedSet = prefs.getStringSet(KEY_GHOST_EXCLUDED, null);
+            if (excludedSet != null) {
+                for (String s : excludedSet) {
+                    try {
+                        GHOST_EXCLUDED.add(Long.parseLong(s));
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
             loaded = true;
+            loadHistoryAsync();
         }
     }
 
@@ -163,16 +183,98 @@ public final class AlfgramConfig {
         synchronized (LOCK) { ensureLoaded(); freeTranslator = !freeTranslator; saveBool(KEY_FREE_TRANSLATOR, freeTranslator); return freeTranslator; }
     }
 
+    private static void loadHistoryAsync() {
+        if (historyLoaded) return;
+        final AlfgramHistoryDb db = AlfgramHistoryDb.get();
+        if (db == null) return;
+        historyLoaded = true;
+        try {
+            Utilities.stageQueue.postRunnable(() -> {
+                ArrayList<Long> keys = new ArrayList<>();
+                LinkedHashMap<Long, String> edits = new LinkedHashMap<>();
+                db.loadDeletedKeys(keys, MAX_DELETED_TRACKED);
+                db.loadEditHistory(edits, MAX_EDIT_TRACKED);
+                synchronized (LOCK) {
+                    for (int i = 0; i < keys.size(); i++) {
+                        DELETED_KEYS.add(keys.get(i));
+                    }
+                    for (java.util.Map.Entry<Long, String> e : edits.entrySet()) {
+                        if (!MESSAGE_TEXT_CACHE.containsKey(e.getKey())) {
+                            MESSAGE_TEXT_CACHE.put(e.getKey(), e.getValue());
+                        }
+                    }
+                }
+            });
+        } catch (Throwable ignore) {
+        }
+    }
+
+    public static boolean isHideSponsored() { ensureLoaded(); return hideSponsored; }
+    public static boolean toggleHideSponsored() {
+        synchronized (LOCK) { ensureLoaded(); hideSponsored = !hideSponsored; saveBool(KEY_HIDE_SPONSORED, hideSponsored); return hideSponsored; }
+    }
+
+    public static boolean isGhostExcluded(long dialogId) {
+        if (dialogId == 0) return false;
+        ensureLoaded();
+        synchronized (LOCK) {
+            return GHOST_EXCLUDED.contains(dialogId);
+        }
+    }
+
+    public static boolean toggleGhostExcluded(long dialogId) {
+        if (dialogId == 0) return false;
+        synchronized (LOCK) {
+            ensureLoaded();
+            boolean excluded;
+            if (GHOST_EXCLUDED.contains(dialogId)) {
+                GHOST_EXCLUDED.remove(dialogId);
+                excluded = false;
+            } else {
+                GHOST_EXCLUDED.add(dialogId);
+                excluded = true;
+            }
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                HashSet<String> out = new HashSet<>(GHOST_EXCLUDED.size());
+                for (Long id : GHOST_EXCLUDED) {
+                    out.add(String.valueOf(id));
+                }
+                prefs.edit().putStringSet(KEY_GHOST_EXCLUDED, out).apply();
+            }
+            return excluded;
+        }
+    }
+
+    public static int getGhostExcludedCount() {
+        ensureLoaded();
+        synchronized (LOCK) {
+            return GHOST_EXCLUDED.size();
+        }
+    }
+
     public static boolean shouldBlockRead() {
         return isGhostMode() && isGhostDontRead() && !Boolean.TRUE.equals(ALLOW_READ_ONCE.get());
+    }
+
+    public static boolean shouldBlockRead(long dialogId) {
+        return shouldBlockRead() && !isGhostExcluded(dialogId);
     }
 
     public static boolean shouldBlockStoryRead() {
         return isGhostMode() && isGhostDontReadStories();
     }
 
+    public static boolean shouldBlockStoryRead(long dialogId) {
+        return shouldBlockStoryRead() && !isGhostExcluded(dialogId);
+    }
+
     public static boolean shouldBlockTyping() {
         return isGhostMode() && isGhostDontSendTyping();
+    }
+
+    public static boolean shouldBlockTyping(long dialogId) {
+        return shouldBlockTyping() && !isGhostExcluded(dialogId);
     }
 
     public static boolean shouldStayOffline() {
@@ -291,14 +393,18 @@ public final class AlfgramConfig {
         if (msgIds == null || msgIds.isEmpty()) {
             return;
         }
+        final ArrayList<Long> persistedKeys = new ArrayList<>(msgIds.size() * 2);
         synchronized (LOCK) {
             for (int i = 0; i < msgIds.size(); i++) {
                 Integer id = msgIds.get(i);
                 if (id == null) continue;
                 long key = deletedKey(dialogId, id);
                 DELETED_KEYS.add(key);
+                persistedKeys.add(key);
                 if (dialogId != 0L) {
-                    DELETED_KEYS.add(deletedKey(0L, id));
+                    long zeroKey = deletedKey(0L, id);
+                    DELETED_KEYS.add(zeroKey);
+                    persistedKeys.add(zeroKey);
                 }
             }
             while (DELETED_KEYS.size() > MAX_DELETED_TRACKED) {
@@ -309,6 +415,13 @@ public final class AlfgramConfig {
                 } else {
                     break;
                 }
+            }
+        }
+        final AlfgramHistoryDb db = AlfgramHistoryDb.get();
+        if (db != null && !persistedKeys.isEmpty()) {
+            try {
+                Utilities.stageQueue.postRunnable(() -> db.saveDeletedKeys(persistedKeys, MAX_DELETED_TRACKED));
+            } catch (Throwable ignore) {
             }
         }
     }
@@ -327,13 +440,24 @@ public final class AlfgramConfig {
         if (msgId <= 0 || text == null || text.isEmpty() || !isEditHistory()) {
             return;
         }
-        long key = deletedKey(dialogId, msgId);
+        final long key = deletedKey(dialogId, msgId);
+        boolean added = false;
         synchronized (LOCK) {
             if (!MESSAGE_TEXT_CACHE.containsKey(key)) {
                 MESSAGE_TEXT_CACHE.put(key, text);
+                added = true;
                 while (MESSAGE_TEXT_CACHE.size() > MAX_EDIT_TRACKED) {
                     Iterator<Long> it = MESSAGE_TEXT_CACHE.keySet().iterator();
                     if (it.hasNext()) { it.next(); it.remove(); } else { break; }
+                }
+            }
+        }
+        if (added) {
+            final AlfgramHistoryDb db = AlfgramHistoryDb.get();
+            if (db != null) {
+                try {
+                    Utilities.stageQueue.postRunnable(() -> db.saveEditEntry(key, text, MAX_EDIT_TRACKED));
+                } catch (Throwable ignore) {
                 }
             }
         }
@@ -343,19 +467,27 @@ public final class AlfgramConfig {
         if (msgId <= 0 || newText == null || newText.isEmpty() || !isEditHistory()) {
             return null;
         }
-        long key = deletedKey(dialogId, msgId);
+        final long key = deletedKey(dialogId, msgId);
+        String prev;
         synchronized (LOCK) {
-            String prev = MESSAGE_TEXT_CACHE.get(key);
+            prev = MESSAGE_TEXT_CACHE.get(key);
             MESSAGE_TEXT_CACHE.put(key, newText);
             while (MESSAGE_TEXT_CACHE.size() > MAX_EDIT_TRACKED) {
                 Iterator<Long> it = MESSAGE_TEXT_CACHE.keySet().iterator();
                 if (it.hasNext()) { it.next(); it.remove(); } else { break; }
             }
-            if (prev != null && !prev.equals(newText)) {
-                return prev;
-            }
-            return null;
         }
+        final AlfgramHistoryDb db = AlfgramHistoryDb.get();
+        if (db != null) {
+            try {
+                Utilities.stageQueue.postRunnable(() -> db.saveEditEntry(key, newText, MAX_EDIT_TRACKED));
+            } catch (Throwable ignore) {
+            }
+        }
+        if (prev != null && !prev.equals(newText)) {
+            return prev;
+        }
+        return null;
     }
 
     static void resetForTest() {
@@ -384,8 +516,11 @@ public final class AlfgramConfig {
             ghostDontSendTyping = true;
             ghostStayOffline = true;
             freeTranslator = true;
+            hideSponsored = true;
+            historyLoaded = false;
             DELETED_KEYS.clear();
             MESSAGE_TEXT_CACHE.clear();
+            GHOST_EXCLUDED.clear();
             ALLOW_READ_ONCE.remove();
         }
     }

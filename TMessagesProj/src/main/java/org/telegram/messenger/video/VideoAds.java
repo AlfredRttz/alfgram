@@ -194,9 +194,12 @@ public static VideoAds make(
     private int requestId;
     private boolean loading, loaded;
     private void load() {
-        loaded = true;
-        loading = false;
-        return;
+        if (org.telegram.messenger.AlfgramConfig.isHideSponsored()) {
+            loaded = true;
+            loading = false;
+            return;
+        }
+        loadOriginal();
     }
 
     @SuppressWarnings("unused")

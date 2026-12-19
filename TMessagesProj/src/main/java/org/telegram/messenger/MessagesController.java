@@ -9525,7 +9525,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
-        if (AlfgramConfig.shouldBlockTyping()) {
+        if (AlfgramConfig.shouldBlockTyping(dialogId)) {
             return false;
         }
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
@@ -12816,7 +12816,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsReadNow(long dialogId, long replyId) {
-        if (AlfgramConfig.shouldBlockRead()) {
+        if (AlfgramConfig.shouldBlockRead(dialogId)) {
             return;
         }
         Utilities.stageQueue.postRunnable(() -> {
@@ -12856,7 +12856,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
-        if (AlfgramConfig.shouldBlockRead()) {
+        if (AlfgramConfig.shouldBlockRead(dialogId)) {
             return;
         }
         boolean createReadTask;
@@ -19936,7 +19936,10 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
-        return null;
+        if (AlfgramConfig.isHideSponsored()) {
+            return null;
+        }
+        return getSponsoredMessagesOriginal(dialogId);
     }
 
     public SponsoredMessagesInfo getSponsoredMessagesOriginal(long dialogId) {

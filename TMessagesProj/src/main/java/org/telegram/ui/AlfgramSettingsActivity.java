@@ -43,6 +43,7 @@ public class AlfgramSettingsActivity extends UniversalFragment {
         items.add(SettingsActivity.SettingCell.Factory.of(915, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_account, AlfgramStrings.showIdDcTitle(), AlfgramStrings.showIdDcSub(), AlfgramStrings.onOff(AlfgramConfig.isShowIdAndDc())));
         items.add(SettingsActivity.SettingCell.Factory.of(905, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_power, AlfgramStrings.hideStoriesTitle(), AlfgramStrings.hideStoriesSub(), AlfgramStrings.onOff(AlfgramConfig.isHideStories())));
         items.add(SettingsActivity.SettingCell.Factory.of(916, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_folders, AlfgramStrings.hideAllChatsTitle(), AlfgramStrings.hideAllChatsSub(), AlfgramStrings.onOff(AlfgramConfig.isHideAllChatsTab())));
+        items.add(SettingsActivity.SettingCell.Factory.of(924, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_privacy, AlfgramStrings.hideSponsoredTitle(), AlfgramStrings.hideSponsoredSub(), AlfgramStrings.onOff(AlfgramConfig.isHideSponsored())));
         items.add(SettingsActivity.SettingCell.Factory.of(911, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_folders, AlfgramStrings.hideSimilarTitle(), AlfgramStrings.hideSimilarSub(), AlfgramStrings.onOff(AlfgramConfig.isHideSimilarChannels())));
         items.add(SettingsActivity.SettingCell.Factory.of(906, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_folders, AlfgramStrings.disableNextChannelTitle(), AlfgramStrings.disableNextChannelSub(), AlfgramStrings.onOff(AlfgramConfig.isDisableNextChannel())));
         items.add(UItem.asShadow(null));
@@ -94,6 +95,7 @@ public class AlfgramSettingsActivity extends UniversalFragment {
             case 921: AlfgramConfig.toggleGhostDontSendTyping(); break;
             case 922: AlfgramConfig.toggleGhostStayOffline(); break;
             case 923: AlfgramConfig.toggleFreeTranslator(); break;
+            case 924: AlfgramConfig.toggleHideSponsored(); break;
             default:
                 return;
         }

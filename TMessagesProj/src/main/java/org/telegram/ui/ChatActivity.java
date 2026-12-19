@@ -1687,6 +1687,8 @@ public class ChatActivity extends BaseFragment implements
     private final static int chat_menu_options = -2;
     private final static int clear_history = 15;
     private final static int go_to_first_message = 999;
+    private final static int delete_all_my_messages = 998;
+    private final static int toggle_ghost_exclusion = 997;
     private final static int delete_chat = 16;
     private final static int share_contact = 17;
     private final static int mute = 18;
@@ -3965,6 +3967,24 @@ public class ChatActivity extends BaseFragment implements
                     showDialog(AlertsCreator.createTTLAlert(getParentActivity(), currentEncryptedChat, themeDelegate).create());
                 } else if (id == go_to_first_message) {
                     jumpToDate(1);
+                } else if (id == toggle_ghost_exclusion) {
+                    boolean excluded = org.telegram.messenger.AlfgramConfig.toggleGhostExcluded(dialog_id);
+                    if (headerItem != null) {
+                        View sub = headerItem.getSubItem(toggle_ghost_exclusion);
+                        if (sub instanceof ActionBarMenuSubItem) {
+                            ((ActionBarMenuSubItem) sub).setText(org.telegram.messenger.AlfgramStrings.ghostExcludeMenu(excluded));
+                        }
+                    }
+                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfgramStrings.ghostExcludeToast(excluded)).show();
+                } else if (id == delete_all_my_messages) {
+                    if (getParentActivity() != null && currentChat != null) {
+                        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+                        builder.setTitle(org.telegram.messenger.AlfgramStrings.deleteAllMyMessages());
+                        builder.setMessage(org.telegram.messenger.AlfgramStrings.deleteAllMyMessagesConfirm());
+                        builder.setPositiveButton(LocaleController.getString(R.string.Delete), (dialogInterface, i) -> deleteAllMyMessagesInGroup(0, 0));
+                        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                        showDialog(builder.create());
+                    }
                 } else if (id == clear_history || id == delete_chat || id == auto_delete_timer) {
                     if (getParentActivity() == null) {
                         return;
@@ -4540,6 +4560,10 @@ public class ChatActivity extends BaseFragment implements
             }
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
                 headerItem.lazilyAddSubItem(go_to_first_message, R.drawable.msg_go_up, org.telegram.messenger.AlfgramStrings.firstMessage());
+                headerItem.lazilyAddSubItem(toggle_ghost_exclusion, R.drawable.msg_secret, org.telegram.messenger.AlfgramStrings.ghostExcludeMenu(org.telegram.messenger.AlfgramConfig.isGhostExcluded(dialog_id)));
+                if (currentChat != null && ChatObject.isMegagroup(currentChat)) {
+                    headerItem.lazilyAddSubItem(delete_all_my_messages, R.drawable.msg_delete, org.telegram.messenger.AlfgramStrings.deleteAllMyMessages());
+                }
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
@@ -13147,6 +13171,51 @@ public class ChatActivity extends BaseFragment implements
         } else if (chatInfo instanceof TLRPC.TL_channelFull) {
             URLSpanBotCommand.enabled = !chatInfo.bot_info.isEmpty() && currentChat != null && currentChat.megagroup;
         }
+    }
+
+    private void deleteAllMyMessagesInGroup(final int offsetId, final int deletedTotal) {
+        if (currentChat == null || dialog_id == 0) {
+            return;
+        }
+        TLRPC.TL_messages_search req = new TLRPC.TL_messages_search();
+        req.peer = getMessagesController().getInputPeer(dialog_id);
+        req.flags |= 1;
+        req.from_id = new TLRPC.TL_inputPeerSelf();
+        req.q = "";
+        req.filter = new TLRPC.TL_inputMessagesFilterEmpty();
+        req.offset_id = offsetId;
+        req.limit = 100;
+        getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (response instanceof TLRPC.messages_Messages) {
+                TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                ArrayList<Integer> ids = new ArrayList<>();
+                int minId = Integer.MAX_VALUE;
+                long myId = getUserConfig().getClientUserId();
+                for (int i = 0; i < res.messages.size(); i++) {
+                    TLRPC.Message m = res.messages.get(i);
+                    if (m != null && m.id > 0) {
+                        if (m.id < minId) {
+                            minId = m.id;
+                        }
+                        if (m.out || (m.from_id != null && m.from_id.user_id == myId)) {
+                            ids.add(m.id);
+                        }
+                    }
+                }
+                int newTotal = deletedTotal + ids.size();
+                if (!ids.isEmpty()) {
+                    getMessagesController().deleteMessages(ids, null, null, dialog_id, 0, true, 0);
+                }
+                if (res.messages.size() >= 100 && minId < Integer.MAX_VALUE && minId != offsetId && newTotal < 2000) {
+                    final int nextOffset = minId;
+                    AndroidUtilities.runOnUIThread(() -> deleteAllMyMessagesInGroup(nextOffset, newTotal), 350);
+                } else if (getParentActivity() != null) {
+                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfgramStrings.deletedMyMessagesCount(newTotal)).show();
+                }
+            } else if (getParentActivity() != null) {
+                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfgramStrings.deletedMyMessagesCount(deletedTotal)).show();
+            }
+        }));
     }
 
     public MessageObject.GroupedMessages getValidGroupedMessage(MessageObject message) {

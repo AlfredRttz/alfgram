@@ -81,6 +81,19 @@ public class AlfgramConfigTest {
         assertFalse(AlfgramConfig.toggleFreeTranslator());
         assertFalse(AlfgramConfig.isFreeTranslator());
 
+        assertTrue(AlfgramConfig.isHideSponsored());
+        assertFalse(AlfgramConfig.toggleHideSponsored());
+        assertFalse(AlfgramConfig.isHideSponsored());
+
+        // Ghost Mode per-chat exclusions
+        long testPeer = 987654321L;
+        assertTrue(AlfgramConfig.shouldBlockRead(testPeer));
+        assertTrue(AlfgramConfig.toggleGhostExcluded(testPeer));
+        assertFalse(AlfgramConfig.shouldBlockRead(testPeer));
+        assertTrue(AlfgramConfig.shouldBlockRead(111111L));
+        assertFalse(AlfgramConfig.toggleGhostExcluded(testPeer));
+        assertTrue(AlfgramConfig.shouldBlockRead(testPeer));
+
         AtomicBoolean insideBlocked = new AtomicBoolean(true);
         AlfgramConfig.runAllowReadOnce(() -> insideBlocked.set(AlfgramConfig.shouldBlockRead()));
         assertFalse(insideBlocked.get());
