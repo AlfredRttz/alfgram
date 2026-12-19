@@ -4458,7 +4458,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         long peer = sendMessageParams.peer;
         if (peer != 0 && AlfgramConfig.shouldBlockRead(peer) && AlfgramConfig.isSendReadOnAction()) {
             final long readPeer = peer;
-            AlfgramConfig.runAllowReadOnce(() -> getMessagesController().markDialogAsRead(readPeer, Integer.MAX_VALUE, Integer.MAX_VALUE, 0, false, 0, 0, true, 0));
+            TLRPC.Dialog dlg = getMessagesController().dialogs_dict.get(readPeer);
+            final int maxId = dlg != null && dlg.top_message > 0 ? dlg.top_message : 0;
+            if (maxId > 0) {
+                AlfgramConfig.runAllowReadOnce(() -> getMessagesController().markDialogAsRead(readPeer, maxId, 0, 0, false, 0, 0, true, 0));
+            }
         }
         String path = sendMessageParams.path;
         MessageObject replyToMsg = sendMessageParams.replyToMsg;
