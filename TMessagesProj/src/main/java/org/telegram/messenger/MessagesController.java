@@ -8729,7 +8729,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     TLRPC.TL_messages_getMessagesViews req = new TLRPC.TL_messages_getMessagesViews();
                     req.peer = getInputPeer(key);
                     req.id = channelViewsToSend.valueAt(a);
-                    req.increment = a == 0;
+                    req.increment = a == 0 && !AlfgramConfig.shouldBlockRead(key);
                     getConnectionsManager().sendRequest(req, (response, error) -> {
                         if (response != null) {
                             TLRPC.TL_messages_messageViews res = (TLRPC.TL_messages_messageViews) response;
@@ -12574,6 +12574,9 @@ public class MessagesController extends BaseController implements NotificationCe
         if (messageObject.scheduled) {
             return;
         }
+        if (AlfgramConfig.shouldBlockRead(messageObject.getDialogId())) {
+            return;
+        }
         if (AlfgramConfig.isKeepExpiringMedia() && messageObject.messageOwner != null && MessageObject.isSecretMedia(messageObject.messageOwner)) {
             return;
         }
@@ -12612,6 +12615,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionMessageAsRead(int mid, long channelId, long did) {
+        if (AlfgramConfig.shouldBlockRead(did)) {
+            return;
+        }
         getMessagesStorage().markMentionMessageAsRead(-channelId, mid, did);
         if (channelId != 0) {
             TLRPC.TL_channels_readMessageContents req = new TLRPC.TL_channels_readMessageContents();
@@ -12661,6 +12667,9 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void markMessageAsRead2(long dialogId, int mid, TLRPC.InputChannel inputChannel, int ttl, long taskId, boolean createDeleteTask) {
         if (mid == 0 || ttl < 0) {
+            return;
+        }
+        if (AlfgramConfig.shouldBlockRead(dialogId)) {
             return;
         }
         if (DialogObject.isChatDialog(dialogId) && inputChannel == null) {
@@ -12796,7 +12805,9 @@ public class MessagesController extends BaseController implements NotificationCe
             if (task.sendRequestTime > time) {
                 continue;
             }
-            completeReadTask(task);
+            if (!AlfgramConfig.shouldBlockRead(task.dialogId)) {
+                completeReadTask(task);
+            }
             readTasks.remove(a);
             readTasksMap.remove(task.dialogId);
             a--;
@@ -12807,7 +12818,9 @@ public class MessagesController extends BaseController implements NotificationCe
             if (task.sendRequestTime > time) {
                 continue;
             }
-            completeReadTask(task);
+            if (!AlfgramConfig.shouldBlockRead(task.dialogId)) {
+                completeReadTask(task);
+            }
             repliesReadTasks.remove(a);
             threadsReadTasksMap.remove(task.dialogId + "_" + task.replyId);
             a--;
@@ -12842,7 +12855,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionsAsRead(long dialogId, long topicId) {
-        if (DialogObject.isEncryptedDialog(dialogId) || dialogId == getUserConfig().getClientUserId()) {
+        if (DialogObject.isEncryptedDialog(dialogId) || dialogId == getUserConfig().getClientUserId() || AlfgramConfig.shouldBlockRead(dialogId)) {
             return;
         }
         getMessagesStorage().resetMentionsCount(dialogId, topicId, 0);
@@ -19876,6 +19889,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markReactionsAsRead(long dialogId, long topicId) {
+        if (AlfgramConfig.shouldBlockRead(dialogId)) {
+            return;
+        }
         if (topicId == 0) {
             TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
             if (dialog != null) {
