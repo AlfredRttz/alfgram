@@ -296,7 +296,7 @@ public class SharedConfig {
     public static boolean streamMedia = true;
     public static boolean streamAllVideo = false;
     public static boolean streamMkv = false;
-    public static boolean saveStreamMedia = true;
+    public static boolean saveStreamMedia = false;
     public static boolean pauseMusicOnRecord = false;
     public static boolean pauseMusicOnMedia = false;
     public static boolean compactMode = false;
@@ -602,7 +602,7 @@ public class SharedConfig {
             recordViaSco = preferences.getBoolean("record_via_sco", false);
             adaptableColorInBrowser = preferences.getBoolean("adaptableBrowser", false);
             onlyLocalInstantView = preferences.getBoolean("onlyLocalInstantView", BuildVars.DEBUG_PRIVATE_VERSION);
-            directShare = preferences.getBoolean("direct_share", true);
+            directShare = preferences.getBoolean("direct_share", false);
             shuffleMusic = preferences.getBoolean("shuffleMusic", false);
             playOrderReversed = !shuffleMusic && preferences.getBoolean("playOrderReversed", false);
             inappCamera = preferences.getBoolean("inappCamera", false);
@@ -622,7 +622,7 @@ public class SharedConfig {
                 AndroidUtilities.mediumTypeface = null;
             }
             streamMedia = preferences.getBoolean("streamMedia", true);
-            saveStreamMedia = preferences.getBoolean("saveStreamMedia", true);
+            saveStreamMedia = preferences.getBoolean("saveStreamMedia", false);
             pauseMusicOnRecord = preferences.getBoolean("pauseMusicOnRecord", true);
             pauseMusicOnMedia = preferences.getBoolean("pauseMusicOnMedia", false);
             // compact mode is still in development: private beta only

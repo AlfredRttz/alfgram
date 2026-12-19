@@ -2138,9 +2138,9 @@ public class ImageLoader {
         int memoryClass = ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass();
         int maxSize;
         if (canForce8888 = memoryClass >= 192) {
-            maxSize = 22;
+            maxSize = 14;
         } else {
-            maxSize = 12;
+            maxSize = 10;
         }
         int cacheSize = DEBUG_MODE ? 1 : Math.min(maxSize, memoryClass / 8) * 1024 * 1024;
 
@@ -2198,7 +2198,7 @@ public class ImageLoader {
             }
         };
 
-        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : 512 * 512 * 2 * 4 * 5) {
+        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : 512 * 512 * 4 * 4) {
 
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {

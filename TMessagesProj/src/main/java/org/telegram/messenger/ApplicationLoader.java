@@ -437,20 +437,25 @@ public class ApplicationLoader extends Application {
                 ImageLoader.getInstance().clearMemory();
             } catch (Throwable ignore) {
             }
-            try {
-                final MessagesStorage storage = MessagesStorage.getInstance(UserConfig.selectedAccount);
-                if (storage != null) {
-                    storage.getStorageQueue().postRunnable(() -> {
-                        try {
-                            org.telegram.SQLite.SQLiteDatabase db = storage.getDatabase();
-                            if (db != null) {
-                                db.executeFast("PRAGMA shrink_memory").stepThis().dispose();
-                            }
-                        } catch (Throwable ignore) {
-                        }
-                    });
+            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                if (!UserConfig.getInstance(a).isClientActivated()) {
+                    continue;
                 }
-            } catch (Throwable ignore) {
+                try {
+                    final MessagesStorage storage = MessagesStorage.getInstance(a);
+                    if (storage != null) {
+                        storage.getStorageQueue().postRunnable(() -> {
+                            try {
+                                org.telegram.SQLite.SQLiteDatabase db = storage.getDatabase();
+                                if (db != null) {
+                                    db.executeFast("PRAGMA shrink_memory").stepThis().dispose();
+                                }
+                            } catch (Throwable ignore) {
+                            }
+                        });
+                    }
+                } catch (Throwable ignore) {
+                }
             }
         }
     }
