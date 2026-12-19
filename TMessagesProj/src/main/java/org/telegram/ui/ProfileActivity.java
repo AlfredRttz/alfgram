@@ -14398,9 +14398,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         String label = dc > 0 ? ("ID  \u2022  DC" + dc) : "ID";
                         if (userId > 0) {
-                            String estDate = org.telegram.messenger.AlfgramConfig.estimateAccountCreationDate(userId);
-                            if (estDate != null) {
-                                label += "  \u2022  " + estDate;
+                            String regDate = null;
+                            TLRPC.PeerSettings ps = (userInfo != null && userInfo.settings != null)
+                                    ? userInfo.settings
+                                    : getMessagesController().getPeerSettings(userId);
+                            if (ps != null && ps.registration_month != null && !ps.registration_month.isEmpty()) {
+                                regDate = org.telegram.messenger.AlfgramConfig.formatRegistrationMonth(ps.registration_month);
+                            }
+                            if (regDate == null) {
+                                regDate = org.telegram.messenger.AlfgramConfig.estimateAccountCreationDate(userId);
+                            }
+                            if (regDate != null) {
+                                label += "  \u2022  " + regDate;
                             }
                         }
                         detailCell.setTextAndValue(String.valueOf(displayId), label, false);

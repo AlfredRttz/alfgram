@@ -17738,10 +17738,21 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
 
                 MessageObject.getDialogId(message);
-                if (AlfgramConfig.isEditHistory() && message.message != null && !message.message.isEmpty()) {
+                if (AlfgramConfig.isEditHistory() && message.message != null && !message.message.isEmpty() && !AlfgramConfig.hasEditHistorySuffix(message.message)) {
                     String prevEdit = AlfgramConfig.recordAndGetPreviousEdit(message.dialog_id, message.id, message.message);
-                    if (prevEdit != null && !message.message.contains("\n[Prev: ")) {
-                        message.message = message.message + "\n[Prev: " + prevEdit + "]";
+                    String formattedPrev = AlfgramConfig.formatEditHistoryLine(prevEdit);
+                    if (formattedPrev != null) {
+                        int quoteStart = message.message.length() + 1;
+                        message.message = message.message + "\n" + formattedPrev;
+                        if (message.entities == null) {
+                            message.entities = new ArrayList<>();
+                        }
+                        TLRPC.TL_messageEntityBlockquote quoteEntity = new TLRPC.TL_messageEntityBlockquote();
+                        quoteEntity.offset = quoteStart;
+                        quoteEntity.length = formattedPrev.length();
+                        quoteEntity.collapsed = prevEdit.length() > 120;
+                        message.entities.add(quoteEntity);
+                        message.flags |= TLRPC.MESSAGE_FLAG_HAS_ENTITIES;
                     }
                 }
 

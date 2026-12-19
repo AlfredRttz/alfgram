@@ -119,6 +119,25 @@ public class AlfgramConfigTest {
         assertEquals("original text", prev);
         assertNull(AlfgramConfig.recordAndGetPreviousEdit(12345L, 77, "edited text"));
         assertEquals("edited text", AlfgramConfig.recordAndGetPreviousEdit(12345L, 77, "edited again"));
+
+        String rtlFormatted = AlfgramConfig.formatEditHistoryLine("با هوس ها زودگذر دنیا؟");
+        assertEquals("\u200F\u270E با هوس ها زودگذر دنیا؟", rtlFormatted);
+        String ltrFormatted = AlfgramConfig.formatEditHistoryLine("hello world");
+        assertEquals("\u200E\u270E hello world", ltrFormatted);
+        assertTrue(AlfgramConfig.hasEditHistorySuffix("new\n" + rtlFormatted));
+        assertEquals("new", AlfgramConfig.stripEditHistorySuffix("new\n" + rtlFormatted));
+        assertEquals("old", AlfgramConfig.stripEditHistorySuffix("old\n[Prev: ancient]"));
+    }
+
+    @Test
+    public void testAccountCreationDate() {
+        assertEquals("2016/05", AlfgramConfig.formatRegistrationMonth("05.2016"));
+        assertEquals("~2013/08", AlfgramConfig.estimateAccountCreationDate(100000L));
+        assertEquals("~2014/05", AlfgramConfig.estimateAccountCreationDate(46145305L));
+        assertEquals("~2015/03", AlfgramConfig.estimateAccountCreationDate(101260938L));
+        assertEquals("~2016/10", AlfgramConfig.estimateAccountCreationDate(285253072L));
+        assertNull(AlfgramConfig.estimateAccountCreationDate(3000000000L));
+        assertNotNull(AlfgramConfig.estimateAccountCreationDate(7100000000L));
     }
 
     @Test

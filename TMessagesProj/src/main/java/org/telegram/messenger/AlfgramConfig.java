@@ -318,35 +318,119 @@ public final class AlfgramConfig {
         synchronized (LOCK) { ensureLoaded(); hideKeyboardOnScroll = !hideKeyboardOnScroll; saveBool(KEY_HIDE_KEYBOARD_ON_SCROLL, hideKeyboardOnScroll); return hideKeyboardOnScroll; }
     }
 
+    // Calibrated Telegram account creation anchors (sequential era: 2013-08 .. 2024-02)
     private static final long[] ID_MILESTONES = {
-            1000000L, 2768409L, 7679610L, 11538514L, 23244551L, 45650000L,
-            100000000L, 175899000L, 285239600L, 420000000L, 600000000L,
-            850000000L, 1200000000L, 1700000000L, 2100000000L, 5000000000L,
-            5800000000L, 6600000000L, 7400000000L, 8200000000L, 9000000000L
+            1L, 1000000L, 2768409L, 7679610L, 11538514L, 15835244L, 23646077L,
+            38015510L, 44634663L, 46145305L, 54845238L, 65331894L, 66478514L,
+            101260938L, 101323197L, 103151531L, 109393468L, 111220210L, 112594714L,
+            122600695L, 124872445L, 125828524L, 130029930L, 133909606L, 143159169L,
+            148670295L, 157242073L, 171295414L, 181783990L, 199290099L, 211250953L,
+            222021233L, 225034354L, 263924493L, 278941742L, 285253072L, 289314178L,
+            294851037L, 297621225L, 303986717L, 328594461L, 337808429L, 352940995L,
+            355821673L, 369669043L, 400169472L, 424296049L, 464741934L, 488538152L,
+            539850643L, 587508425L, 596624580L, 600432868L, 602353172L, 616816630L,
+            627309429L, 681896077L, 726342357L, 727572658L, 796147074L, 824044288L,
+            840410563L, 868644893L, 911993007L, 925078064L, 944486707L, 958877875L,
+            1039817325L, 1054883348L, 1057704545L, 1131820536L, 1145856008L, 1236637863L,
+            1311944697L, 1382531194L, 1429904943L, 1440357817L, 1453114996L, 1555106878L,
+            1568678500L, 1585583199L, 1650704855L, 1657874476L, 1658586909L, 1669339768L,
+            1692464211L, 1729895907L, 1789832304L, 1807942741L, 1922431793L, 1924408874L,
+            1941432564L, 1974255900L, 2046532165L, 2104565855L, 2132621410L, 2138472342L,
+            5000533025L, 5020278812L, 5107165824L, 5243092981L, 5252229222L, 5278544618L,
+            5304951856L, 5364712507L, 5387234031L, 5497016260L, 5580039596L, 5591759222L,
+            5608562550L, 5756095415L, 5778063231L, 5802242180L, 5872906224L, 5982648124L,
+            6107913831L, 6176619163L, 6240643206L, 6306077724L, 6364973680L, 6430490944L,
+            6649957266L, 6743482183L, 6744658360L, 6751636932L, 6805003594L, 6984062645L,
+            7000000000L
     };
     private static final long[] DATE_MILESTONES = {
-            1380585600L, 1383264000L, 1388534400L, 1391212800L, 1396310400L, 1412121600L,
-            1435708800L, 1456790400L, 1480550400L, 1506816000L, 1533081600L,
-            1561939200L, 1590969600L, 1617235200L, 1635724800L, 1640995200L,
-            1672531200L, 1704067200L, 1735689600L, 1767225600L, 1798761600L
+            1376438400L, 1380326400L, 1383264000L, 1388448000L, 1391212000L, 1392940000L, 1393459000L,
+            1393632000L, 1399334000L, 1400198000L, 1411257000L, 1415060729L, 1415397073L,
+            1425600000L, 1426204000L, 1433073500L, 1434326000L, 1434326000L, 1438387000L,
+            1438387000L, 1439856000L, 1442663500L, 1442663500L, 1444176000L, 1448785495L,
+            1450799667L, 1450799667L, 1457481000L, 1460246000L, 1462463998L, 1463979421L,
+            1465344000L, 1466208000L, 1471443381L, 1473465000L, 1476835000L, 1478004931L,
+            1479600000L, 1481846000L, 1482076794L, 1482969000L, 1487707000L, 1487894000L,
+            1488414752L, 1490918000L, 1501459000L, 1504595730L, 1509854156L, 1512947936L,
+            1519619144L, 1525815199L, 1527000403L, 1527495524L, 1527745186L, 1529625600L,
+            1530140877L, 1532821500L, 1542278524L, 1542540300L, 1542540300L, 1547029979L,
+            1549663910L, 1554207844L, 1561184137L, 1563290000L, 1563378861L, 1571690252L,
+            1571690252L, 1575824436L, 1582578392L, 1582592309L, 1585685330L, 1585732260L,
+            1593196505L, 1600188120L, 1602412250L, 1602902997L, 1603501928L, 1608290301L,
+            1608927469L, 1609721120L, 1611640603L, 1611714201L, 1613148540L, 1613880296L,
+            1615402500L, 1615898037L, 1615910542L, 1620246318L, 1626443697L, 1626515255L,
+            1628574256L, 1631877715L, 1631886263L, 1636059095L, 1636108055L, 1637590800L,
+            1638289600L, 1638436810L, 1642632581L, 1642638127L, 1642768936L, 1646415595L,
+            1649791918L, 1649859732L, 1653599113L, 1653601056L, 1653637436L, 1659414306L,
+            1660517154L, 1662451545L, 1667477640L, 1668727900L, 1668734534L, 1674939680L,
+            1674945762L, 1675807534L, 1675968138L, 1688039421L, 1689970890L, 1689973081L,
+            1690034398L, 1696522650L, 1696555871L, 1696752980L, 1697662903L, 1699730520L,
+            1708351706L
     };
+    // Randomized allocation blocks since 2024-02: {idLo, idHi, openUnix, closeUnix (0 = active)}
+    private static final long[][] RANDOMIZED_ID_BLOCKS = {
+            {7000000000L, 7200000000L, 1708351706L, 1716729388L},
+            {7200000000L, 7500000000L, 1716729388L, 1723641696L},
+            {7500000000L, 7600000000L, 1723641696L, 1726678480L},
+            {7600000000L, 8200000000L, 1726678480L, 1753300167L},
+            {8200000000L, 8500000000L, 1753300167L, 1761942128L},
+            {8500000000L, 8600000000L, 1761942128L, 1771801757L},
+            {8600000000L, 8800000000L, 1771801757L, 1778606483L},
+            {8800000000L, 9000000000L, 1778606483L, 0L}
+    };
+    private static final long ID_TRANSITION_GAP_START = 2147483648L;
+    private static final long ID_TRANSITION_GAP_END = 5000000000L;
+    private static final long LAST_BLOCK_EVIDENCE_UNIX = 1785974400L;
+
+    public static String formatRegistrationMonth(String registrationMonth) {
+        if (registrationMonth == null) return null;
+        String trimmed = registrationMonth.trim();
+        if (trimmed.isEmpty()) return null;
+        String[] parts = trimmed.split("\\.");
+        if (parts.length == 2) {
+            try {
+                int month = Integer.parseInt(parts[0]);
+                int year = Integer.parseInt(parts[1]);
+                if (year >= 2013 && month >= 1 && month <= 12) {
+                    return year + "/" + (month < 10 ? ("0" + month) : String.valueOf(month));
+                }
+            } catch (NumberFormatException ignore) {
+            }
+        }
+        return trimmed;
+    }
 
     public static String estimateAccountCreationDate(long userId) {
         if (userId <= 0) return null;
+        if (userId >= ID_TRANSITION_GAP_START && userId < ID_TRANSITION_GAP_END) return null;
+        long nowUnix = System.currentTimeMillis() / 1000L;
         long ts;
-        if (userId <= ID_MILESTONES[0]) {
-            ts = DATE_MILESTONES[0];
-        } else if (userId >= ID_MILESTONES[ID_MILESTONES.length - 1]) {
-            ts = DATE_MILESTONES[DATE_MILESTONES.length - 1];
-        } else {
-            ts = DATE_MILESTONES[DATE_MILESTONES.length - 1];
-            for (int i = 1; i < ID_MILESTONES.length; i++) {
-                if (userId <= ID_MILESTONES[i]) {
-                    double ratio = (double) (userId - ID_MILESTONES[i - 1]) / (double) (ID_MILESTONES[i] - ID_MILESTONES[i - 1]);
-                    ts = DATE_MILESTONES[i - 1] + (long) (ratio * (DATE_MILESTONES[i] - DATE_MILESTONES[i - 1]));
+        if (userId >= RANDOMIZED_ID_BLOCKS[0][0]) {
+            long earliest = Math.min(LAST_BLOCK_EVIDENCE_UNIX, nowUnix);
+            long latest = nowUnix;
+            for (long[] block : RANDOMIZED_ID_BLOCKS) {
+                if (userId >= block[0] && userId < block[1]) {
+                    earliest = block[2];
+                    latest = block[3] > 0 ? Math.min(block[3], nowUnix) : nowUnix;
                     break;
                 }
             }
+            ts = Math.min((earliest + latest) / 2L, nowUnix);
+        } else if (userId <= ID_MILESTONES[0]) {
+            ts = DATE_MILESTONES[0];
+        } else {
+            int lo = 0;
+            int hi = ID_MILESTONES.length - 1;
+            while (hi - lo > 1) {
+                int mid = (lo + hi) >>> 1;
+                if (ID_MILESTONES[mid] <= userId) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            double ratio = (double) (userId - ID_MILESTONES[lo]) / (double) (ID_MILESTONES[hi] - ID_MILESTONES[lo]);
+            ts = DATE_MILESTONES[lo] + (long) (ratio * (DATE_MILESTONES[hi] - DATE_MILESTONES[lo]));
         }
         java.util.Calendar cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
         cal.setTimeInMillis(ts * 1000L);
@@ -663,15 +747,64 @@ public final class AlfgramConfig {
         }
     }
 
+    private static final String EDIT_HISTORY_RTL_MARKER = "\n\u200F\u270E ";
+    private static final String EDIT_HISTORY_LTR_MARKER = "\n\u200E\u270E ";
+    private static final String EDIT_HISTORY_LEGACY_MARKER = "\n[Prev: ";
+
+    public static boolean isRtlText(String text) {
+        if (text == null) return false;
+        for (int i = 0, len = text.length(); i < len; i++) {
+            byte dir = Character.getDirectionality(text.charAt(i));
+            if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) {
+                return true;
+            }
+            if (dir == Character.DIRECTIONALITY_LEFT_TO_RIGHT) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    public static boolean hasEditHistorySuffix(String text) {
+        if (text == null || text.isEmpty()) return false;
+        return text.contains(EDIT_HISTORY_RTL_MARKER)
+                || text.contains(EDIT_HISTORY_LTR_MARKER)
+                || text.contains(EDIT_HISTORY_LEGACY_MARKER);
+    }
+
+    public static String stripEditHistorySuffix(String text) {
+        if (text == null || text.isEmpty()) return text;
+        int cut = -1;
+        int idx = text.indexOf(EDIT_HISTORY_RTL_MARKER);
+        if (idx >= 0) cut = idx;
+        idx = text.indexOf(EDIT_HISTORY_LTR_MARKER);
+        if (idx >= 0 && (cut < 0 || idx < cut)) cut = idx;
+        idx = text.indexOf(EDIT_HISTORY_LEGACY_MARKER);
+        if (idx >= 0 && (cut < 0 || idx < cut)) cut = idx;
+        return cut >= 0 ? text.substring(0, cut) : text;
+    }
+
+    public static String formatEditHistoryLine(String prevEdit) {
+        if (prevEdit == null) return null;
+        String clean = stripEditHistorySuffix(prevEdit).trim();
+        if (clean.isEmpty()) return null;
+        return (isRtlText(clean) ? "\u200F\u270E " : "\u200E\u270E ") + clean;
+    }
+
     public static void rememberMessageText(long dialogId, int msgId, String text) {
         if (msgId <= 0 || text == null || text.isEmpty() || !isEditHistory()) {
+            return;
+        }
+        final String cleanText = stripEditHistorySuffix(text);
+        if (cleanText == null || cleanText.isEmpty()) {
             return;
         }
         final long key = deletedKey(dialogId, msgId);
         boolean added = false;
         synchronized (LOCK) {
             if (!MESSAGE_TEXT_CACHE.containsKey(key)) {
-                MESSAGE_TEXT_CACHE.put(key, text);
+                MESSAGE_TEXT_CACHE.put(key, cleanText);
                 added = true;
                 while (MESSAGE_TEXT_CACHE.size() > MAX_EDIT_TRACKED) {
                     Iterator<Long> it = MESSAGE_TEXT_CACHE.keySet().iterator();
@@ -683,7 +816,7 @@ public final class AlfgramConfig {
             final AlfgramHistoryDb db = AlfgramHistoryDb.get();
             if (db != null) {
                 try {
-                    Utilities.stageQueue.postRunnable(() -> db.saveEditEntry(key, text, MAX_EDIT_TRACKED));
+                    Utilities.stageQueue.postRunnable(() -> db.saveEditEntry(key, cleanText, MAX_EDIT_TRACKED));
                 } catch (Throwable ignore) {
                 }
             }
@@ -694,11 +827,15 @@ public final class AlfgramConfig {
         if (msgId <= 0 || newText == null || newText.isEmpty() || !isEditHistory()) {
             return null;
         }
+        final String cleanNew = stripEditHistorySuffix(newText);
+        if (cleanNew == null || cleanNew.isEmpty()) {
+            return null;
+        }
         final long key = deletedKey(dialogId, msgId);
         String prev;
         synchronized (LOCK) {
             prev = MESSAGE_TEXT_CACHE.get(key);
-            MESSAGE_TEXT_CACHE.put(key, newText);
+            MESSAGE_TEXT_CACHE.put(key, cleanNew);
             while (MESSAGE_TEXT_CACHE.size() > MAX_EDIT_TRACKED) {
                 Iterator<Long> it = MESSAGE_TEXT_CACHE.keySet().iterator();
                 if (it.hasNext()) { it.next(); it.remove(); } else { break; }
@@ -707,11 +844,11 @@ public final class AlfgramConfig {
         final AlfgramHistoryDb db = AlfgramHistoryDb.get();
         if (db != null) {
             try {
-                Utilities.stageQueue.postRunnable(() -> db.saveEditEntry(key, newText, MAX_EDIT_TRACKED));
+                Utilities.stageQueue.postRunnable(() -> db.saveEditEntry(key, cleanNew, MAX_EDIT_TRACKED));
             } catch (Throwable ignore) {
             }
         }
-        if (prev != null && !prev.equals(newText)) {
+        if (prev != null && !prev.equals(cleanNew)) {
             return prev;
         }
         return null;
