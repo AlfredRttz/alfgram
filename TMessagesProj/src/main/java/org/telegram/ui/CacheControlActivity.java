@@ -2543,9 +2543,8 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 //                    if (BuildVars.DEBUG_PRIVATE_VERSION) {
 //                        options.add(1);
 //                    }
-                    if (totalSizeInGb <= 17) {
-                        options.add(2);
-                    }
+                    options.add(1);
+                    options.add(2);
                     if (totalSizeInGb > 5) {
                         options.add(5);
                     }
@@ -2569,7 +2568,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     slideChooseView2.setCallback(i -> {
                         SharedConfig.getPreferences().edit().putInt("cache_limit", options.get(i)).apply();
                     });
-                    int currentLimit = SharedConfig.getPreferences().getInt("cache_limit", Integer.MAX_VALUE);
+                    int currentLimit = SharedConfig.getPreferences().getInt("cache_limit", 1);
                     int i = options.indexOf(currentLimit);
                     if (i < 0) {
                         i = options.size() - 1;
