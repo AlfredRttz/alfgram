@@ -3969,14 +3969,14 @@ public class ChatActivity extends BaseFragment implements
                 } else if (id == go_to_first_message) {
                     jumpToDate(1);
                 } else if (id == toggle_ghost_exclusion) {
-                    boolean excluded = org.telegram.messenger.AlfgramConfig.toggleGhostExcluded(dialog_id);
+                    boolean active = org.telegram.messenger.AlfgramConfig.toggleGhostForDialog(dialog_id);
                     if (headerItem != null) {
                         View sub = headerItem.getSubItem(toggle_ghost_exclusion);
                         if (sub instanceof ActionBarMenuSubItem) {
-                            ((ActionBarMenuSubItem) sub).setText(org.telegram.messenger.AlfgramStrings.ghostExcludeMenu(excluded));
+                            ((ActionBarMenuSubItem) sub).setText(org.telegram.messenger.AlfgramStrings.ghostChatMenu(active));
                         }
                     }
-                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfgramStrings.ghostExcludeToast(excluded)).show();
+                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfgramStrings.ghostChatToast(active)).show();
                 } else if (id == delete_all_my_messages) {
                     if (getParentActivity() != null && currentChat != null) {
                         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
@@ -4570,7 +4570,7 @@ public class ChatActivity extends BaseFragment implements
             }
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
                 headerItem.lazilyAddSubItem(go_to_first_message, R.drawable.msg_go_up, org.telegram.messenger.AlfgramStrings.firstMessage());
-                headerItem.lazilyAddSubItem(toggle_ghost_exclusion, R.drawable.msg_secret, org.telegram.messenger.AlfgramStrings.ghostExcludeMenu(org.telegram.messenger.AlfgramConfig.isGhostExcluded(dialog_id)));
+                headerItem.lazilyAddSubItem(toggle_ghost_exclusion, R.drawable.msg_secret, org.telegram.messenger.AlfgramStrings.ghostChatMenu(org.telegram.messenger.AlfgramConfig.isGhostActiveForDialog(dialog_id)));
                 if (currentChat != null && ChatObject.isMegagroup(currentChat)) {
                     headerItem.lazilyAddSubItem(delete_all_my_messages, R.drawable.msg_delete, org.telegram.messenger.AlfgramStrings.deleteAllMyMessages());
                 }

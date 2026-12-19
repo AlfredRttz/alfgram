@@ -39,6 +39,7 @@ public final class AlfgramConfig {
     private static final String KEY_FREE_TRANSLATOR = "free_translator";
     private static final String KEY_HIDE_SPONSORED = "hide_sponsored";
     private static final String KEY_GHOST_EXCLUDED = "ghost_excluded_dialogs";
+    private static final String KEY_GHOST_INCLUDED = "ghost_included_dialogs";
 
     public static final int DOUBLE_TAP_REACTION = 0;
     public static final int DOUBLE_TAP_REPLY = 1;
@@ -51,6 +52,7 @@ public final class AlfgramConfig {
     private static final LinkedHashSet<Long> DELETED_KEYS = new LinkedHashSet<>();
     private static final LinkedHashMap<Long, String> MESSAGE_TEXT_CACHE = new LinkedHashMap<>();
     private static final HashSet<Long> GHOST_EXCLUDED = new HashSet<>();
+    private static final HashSet<Long> GHOST_INCLUDED = new HashSet<>();
     private static final ThreadLocal<Boolean> ALLOW_READ_ONCE = new ThreadLocal<>();
     private static volatile boolean historyLoaded;
 
@@ -132,6 +134,16 @@ public final class AlfgramConfig {
                 for (String s : excludedSet) {
                     try {
                         GHOST_EXCLUDED.add(Long.parseLong(s));
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+            GHOST_INCLUDED.clear();
+            Set<String> includedSet = prefs.getStringSet(KEY_GHOST_INCLUDED, null);
+            if (includedSet != null) {
+                for (String s : includedSet) {
+                    try {
+                        GHOST_INCLUDED.add(Long.parseLong(s));
                     } catch (Throwable ignore) {
                     }
                 }
@@ -271,28 +283,70 @@ public final class AlfgramConfig {
         }
     }
 
-    public static boolean toggleGhostExcluded(long dialogId) {
+    public static boolean isGhostIncluded(long dialogId) {
+        if (dialogId == 0) return false;
+        ensureLoaded();
+        synchronized (LOCK) {
+            return GHOST_INCLUDED.contains(dialogId);
+        }
+    }
+
+    public static boolean isGhostActiveForDialog(long dialogId) {
+        if (dialogId == 0) return isGhostMode();
+        ensureLoaded();
+        synchronized (LOCK) {
+            if (GHOST_EXCLUDED.contains(dialogId)) return false;
+            if (GHOST_INCLUDED.contains(dialogId)) return true;
+        }
+        return ghostDontRead || ghostDontSendTyping || ghostDontReadStories;
+    }
+
+    private static void saveGhostSetsLocked() {
+        SharedPreferences prefs = getPrefs();
+        if (prefs == null) return;
+        HashSet<String> ex = new HashSet<>(GHOST_EXCLUDED.size());
+        for (Long id : GHOST_EXCLUDED) {
+            ex.add(String.valueOf(id));
+        }
+        HashSet<String> inc = new HashSet<>(GHOST_INCLUDED.size());
+        for (Long id : GHOST_INCLUDED) {
+            inc.add(String.valueOf(id));
+        }
+        prefs.edit()
+                .putStringSet(KEY_GHOST_EXCLUDED, ex)
+                .putStringSet(KEY_GHOST_INCLUDED, inc)
+                .apply();
+    }
+
+    public static boolean toggleGhostForDialog(long dialogId) {
         if (dialogId == 0) return false;
         synchronized (LOCK) {
             ensureLoaded();
-            boolean excluded;
-            if (GHOST_EXCLUDED.contains(dialogId)) {
-                GHOST_EXCLUDED.remove(dialogId);
-                excluded = false;
-            } else {
-                GHOST_EXCLUDED.add(dialogId);
-                excluded = true;
-            }
-            SharedPreferences prefs = getPrefs();
-            if (prefs != null) {
-                HashSet<String> out = new HashSet<>(GHOST_EXCLUDED.size());
-                for (Long id : GHOST_EXCLUDED) {
-                    out.add(String.valueOf(id));
+            boolean globalChatGhost = ghostDontRead || ghostDontSendTyping || ghostDontReadStories;
+            boolean currentlyActive = !GHOST_EXCLUDED.contains(dialogId) && (GHOST_INCLUDED.contains(dialogId) || globalChatGhost);
+            boolean nowActive;
+            if (currentlyActive) {
+                GHOST_INCLUDED.remove(dialogId);
+                if (globalChatGhost) {
+                    GHOST_EXCLUDED.add(dialogId);
+                } else {
+                    GHOST_EXCLUDED.remove(dialogId);
                 }
-                prefs.edit().putStringSet(KEY_GHOST_EXCLUDED, out).apply();
+                nowActive = false;
+            } else {
+                GHOST_EXCLUDED.remove(dialogId);
+                if (!ghostDontRead) {
+                    GHOST_INCLUDED.add(dialogId);
+                }
+                nowActive = true;
             }
-            return excluded;
+            saveGhostSetsLocked();
+            return nowActive;
         }
+    }
+
+    public static boolean toggleGhostExcluded(long dialogId) {
+        return !toggleGhostForDialog(dialogId);
     }
 
     public static int getGhostExcludedCount() {
@@ -307,7 +361,9 @@ public final class AlfgramConfig {
     }
 
     public static boolean shouldBlockRead(long dialogId) {
-        return shouldBlockRead() && !isGhostExcluded(dialogId);
+        if (Boolean.TRUE.equals(ALLOW_READ_ONCE.get())) return false;
+        if (isGhostExcluded(dialogId)) return false;
+        return isGhostDontRead() || isGhostIncluded(dialogId);
     }
 
     public static boolean shouldBlockStoryRead() {
@@ -315,7 +371,8 @@ public final class AlfgramConfig {
     }
 
     public static boolean shouldBlockStoryRead(long dialogId) {
-        return shouldBlockStoryRead() && !isGhostExcluded(dialogId);
+        if (isGhostExcluded(dialogId)) return false;
+        return isGhostDontReadStories() || isGhostIncluded(dialogId);
     }
 
     public static boolean shouldBlockTyping() {
@@ -323,7 +380,8 @@ public final class AlfgramConfig {
     }
 
     public static boolean shouldBlockTyping(long dialogId) {
-        return shouldBlockTyping() && !isGhostExcluded(dialogId);
+        if (isGhostExcluded(dialogId)) return false;
+        return isGhostDontSendTyping() || isGhostIncluded(dialogId);
     }
 
     public static boolean shouldStayOffline() {

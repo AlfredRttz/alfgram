@@ -278,18 +278,26 @@ public final class AlfgramStrings {
         return pick("Remove sponsored messages & video ads in channels", "مخفی کردن پیام‌های اسپانسری و تبلیغات ویدیویی کانال‌ها", "إزالة الرسائل الممولة وإعلانات الفيديو", "Убрать рекламные посты и видеорекламу", "Kanallardaki sponsorlu mesajları kaldır", "Quitar mensajes patrocinados en canales", "Werbung in Kanälen entfernen", "Supprimer les messages sponsorisés");
     }
 
-    public static String ghostExcludeMenu(boolean excluded) {
-        if (excluded) {
-            return pick("Ghost Mode: Excluded (Tap to Enable)", "حالت روح: استثنا شده (لمس برای فعال‌سازی)", "وضع الشبح: مستثنى", "Призрак: исключён", "Hayalet: Hariç Tutuldu", "Fantasma: Excluido", "Geist: Ausgenommen", "Fantôme : Exclu");
+    public static String ghostChatMenu(boolean active) {
+        if (active) {
+            return pick("Ghost Mode: ON (Tap to Disable)", "حالت روح: روشن (لمس برای خاموش‌کردن)", "وضع الشبح: مفعّل (لإيقافه)", "Призрак: ВКЛ (выключить)", "Hayalet Modu: AÇIK (Kapat)", "Fantasma: ACTIVO (Desactivar)", "Geistermodus: AN (Aus)", "Fantôme : ACTIVÉ (Désactiver)");
         }
-        return pick("Exclude Chat from Ghost Mode", "استثنا کردن این چت از حالت روح", "استثناء المحادثة من وضع الشبح", "Исключить чат из режима призрака", "Sohbeti Hayalet Modundan Hariç Tut", "Excluir chat del modo fantasma", "Chat vom Geistermodus ausnehmen", "Exclure ce chat du mode fantôme");
+        return pick("Ghost Mode: OFF (Tap to Enable)", "حالت روح: خاموش (لمس برای فعال‌سازی)", "وضع الشبح: متوقف (لتفعيله)", "Призрак: ВЫКЛ (включить)", "Hayalet Modu: KAPALI (Aç)", "Fantasma: INACTIVO (Activar)", "Geistermodus: AUS (An)", "Fantôme : DÉSACTIVÉ (Activer)");
+    }
+
+    public static String ghostChatToast(boolean active) {
+        if (active) {
+            return pick("Ghost Mode enabled for this chat", "حالت روح برای این چت فعال شد", "تم تفعيل وضع الشبح لهذه المحادثة", "Режим призрака включён для этого чата", "Bu sohbet için Hayalet Modu açıldı", "Modo fantasma activado para este chat", "Geistermodus für diesen Chat aktiviert", "Mode fantôme activé pour ce chat");
+        }
+        return pick("Ghost Mode disabled for this chat", "حالت روح برای این چت غیرفعال شد", "تم إيقاف وضع الشبح لهذه المحادثة", "Режим призрака выключен для этого чата", "Bu sohbet için Hayalet Modu kapatıldı", "Modo fantasma desactivado para este chat", "Geistermodus für diesen Chat deaktiviert", "Mode fantôme désactivé pour ce chat");
+    }
+
+    public static String ghostExcludeMenu(boolean excluded) {
+        return ghostChatMenu(!excluded);
     }
 
     public static String ghostExcludeToast(boolean excluded) {
-        if (excluded) {
-            return pick("Chat excluded from Ghost Mode", "این چت از حالت روح استثنا شد", "تم استثناء المحادثة من وضع الشبح", "Чат исключён из режима призрака", "Sohbet Hayalet Modundan hariç tutuldu", "Chat excluido del modo fantasma", "Chat vom Geistermodus ausgenommen", "Chat exclu du mode fantôme");
-        }
-        return pick("Ghost Mode active for this chat", "حالت روح برای این چت فعال شد", "وضع الشبح مفعّل لهذه المحادثة", "Режим призрака включён для чата", "Bu sohbet için Hayalet Modu aktif", "Modo fantasma activo para este chat", "Geistermodus für diesen Chat aktiv", "Mode fantôme actif pour ce chat");
+        return ghostChatToast(!excluded);
     }
 
     public static String deleteAllMyMessages() {
