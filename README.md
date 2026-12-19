@@ -2,7 +2,7 @@
 
 <img src="docs/logo.png" alt="Alfgram Logo" width="140" height="140" />
 
-# alfgram
+# Alfgram
 
 **A fast, lightweight, privacy-focused Telegram client for Android engineered for low battery, low RAM, minimal storage footprint, and full user control.**
 
