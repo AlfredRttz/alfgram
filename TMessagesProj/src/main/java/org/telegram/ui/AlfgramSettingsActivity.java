@@ -6,6 +6,8 @@ import org.telegram.messenger.AlfgramConfig;
 import org.telegram.messenger.AlfgramStrings;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -17,7 +19,17 @@ public class AlfgramSettingsActivity extends UniversalFragment {
 
     @Override
     protected CharSequence getTitle() {
-        return AlfgramStrings.settingsTitle();
+        String base = AlfgramStrings.settingsTitle();
+        if (UserConfig.getActivatedAccountsCount() > 1) {
+            TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
+            if (user != null) {
+                String label = user.first_name != null && !user.first_name.isEmpty()
+                        ? user.first_name
+                        : (user.username != null && !user.username.isEmpty() ? "@" + user.username : ("#" + (currentAccount + 1)));
+                return base + " · " + label;
+            }
+        }
+        return base;
     }
 
     @Override

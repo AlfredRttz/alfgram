@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -55,91 +56,121 @@ public final class AlfgramConfig {
     private static final Object LOCK = new Object();
     private static final LinkedHashSet<Long> DELETED_KEYS = new LinkedHashSet<>();
     private static final LinkedHashMap<Long, String> MESSAGE_TEXT_CACHE = new LinkedHashMap<>();
-    private static final HashSet<Long> GHOST_EXCLUDED = new HashSet<>();
-    private static final HashSet<Long> GHOST_INCLUDED = new HashSet<>();
-    private static final java.util.HashMap<Long, Integer> AUTO_DELETE_TIMERS = new java.util.HashMap<>();
     private static final ThreadLocal<Boolean> ALLOW_READ_ONCE = new ThreadLocal<>();
     private static volatile boolean historyLoaded;
 
-    private static volatile boolean loaded;
-    private static volatile boolean ghostMode = false;
-    private static volatile boolean antiDelete = true;
-    private static volatile boolean saveRestricted = true;
-    private static volatile boolean showSeconds = false;
-    private static volatile boolean hideStories = false;
-    private static volatile boolean disableNextChannel = true;
-    private static volatile boolean confirmCalls = true;
-    private static volatile boolean editHistory = true;
-    private static volatile boolean sendReadOnAction = true;
-    private static volatile boolean keepExpiringMedia = true;
-    private static volatile boolean hideSimilarChannels = true;
-    private static volatile boolean forwardNoQuote = false;
-    private static volatile boolean disableProximity = false;
-    private static volatile boolean hidePhoneNumber = false;
-    private static volatile boolean showIdAndDc = true;
-    private static volatile boolean hideAllChatsTab = false;
-    private static volatile int doubleTapAction = DOUBLE_TAP_REACTION;
+    // App-wide typography setting (shared across accounts)
+    private static volatile boolean globalFontLoaded;
     private static volatile boolean customFont = true;
-    private static volatile boolean ghostDontRead = false;
-    private static volatile boolean ghostDontReadStories = false;
-    private static volatile boolean ghostDontSendTyping = false;
-    private static volatile boolean ghostStayOffline = false;
-    private static volatile boolean freeTranslator = true;
-    private static volatile boolean hideSponsored = true;
-    private static volatile boolean defaultSilentSend = false;
-    private static volatile boolean dataSaver = true;
-    private static volatile boolean hideKeyboardOnScroll = true;
 
-    private static SharedPreferences getPrefs() {
+    // Per-account independent configuration states
+    private static final AccountState[] ACCOUNT_STATES = new AccountState[UserConfig.MAX_ACCOUNT_COUNT];
+    private static volatile int testAccountOverride = -1;
+
+    private static final class AccountState {
+        volatile boolean loaded;
+        volatile boolean ghostMode = false;
+        volatile boolean antiDelete = true;
+        volatile boolean saveRestricted = true;
+        volatile boolean showSeconds = false;
+        volatile boolean hideStories = false;
+        volatile boolean disableNextChannel = true;
+        volatile boolean confirmCalls = true;
+        volatile boolean editHistory = true;
+        volatile boolean sendReadOnAction = true;
+        volatile boolean keepExpiringMedia = true;
+        volatile boolean hideSimilarChannels = true;
+        volatile boolean forwardNoQuote = false;
+        volatile boolean disableProximity = false;
+        volatile boolean hidePhoneNumber = false;
+        volatile boolean showIdAndDc = true;
+        volatile boolean hideAllChatsTab = false;
+        volatile int doubleTapAction = DOUBLE_TAP_REACTION;
+        volatile boolean ghostDontRead = false;
+        volatile boolean ghostDontReadStories = false;
+        volatile boolean ghostDontSendTyping = false;
+        volatile boolean ghostStayOffline = false;
+        volatile boolean freeTranslator = true;
+        volatile boolean hideSponsored = true;
+        volatile boolean defaultSilentSend = false;
+        volatile boolean dataSaver = true;
+        volatile boolean hideKeyboardOnScroll = true;
+        final HashSet<Long> ghostExcluded = new HashSet<>();
+        final HashSet<Long> ghostIncluded = new HashSet<>();
+        final HashMap<Long, Integer> autoDeleteTimers = new HashMap<>();
+    }
+
+    public static int getActiveAccount() {
+        int override = testAccountOverride;
+        if (override >= 0 && override < UserConfig.MAX_ACCOUNT_COUNT) {
+            return override;
+        }
+        int acc = UserConfig.selectedAccount;
+        if (acc < 0 || acc >= UserConfig.MAX_ACCOUNT_COUNT) {
+            return 0;
+        }
+        return acc;
+    }
+
+    private static SharedPreferences getPrefsForAccount(int account) {
         Context ctx = ApplicationLoader.applicationContext;
         if (ctx == null) {
             return null;
         }
-        return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String name = account <= 0 ? PREFS_NAME : (PREFS_NAME + "_" + account);
+        return ctx.getSharedPreferences(name, Context.MODE_PRIVATE);
     }
 
-    public static void ensureLoaded() {
-        if (loaded) {
-            return;
+    private static AccountState getState(int account) {
+        if (account < 0 || account >= UserConfig.MAX_ACCOUNT_COUNT) {
+            account = 0;
+        }
+        AccountState s = ACCOUNT_STATES[account];
+        if (s != null && s.loaded) {
+            return s;
         }
         synchronized (LOCK) {
-            if (loaded) {
-                return;
+            s = ACCOUNT_STATES[account];
+            if (s == null) {
+                s = new AccountState();
+                ACCOUNT_STATES[account] = s;
             }
-            SharedPreferences prefs = getPrefs();
+            if (s.loaded) {
+                return s;
+            }
+            SharedPreferences prefs = getPrefsForAccount(account);
             if (prefs == null) {
-                return;
+                return s;
             }
-            ghostMode = prefs.getBoolean(KEY_GHOST_MODE, false);
-            antiDelete = prefs.getBoolean(KEY_ANTI_DELETE, true);
-            saveRestricted = prefs.getBoolean(KEY_SAVE_RESTRICTED, true);
-            showSeconds = prefs.getBoolean(KEY_SHOW_SECONDS, false);
-            hideStories = prefs.getBoolean(KEY_HIDE_STORIES, false);
-            disableNextChannel = prefs.getBoolean(KEY_DISABLE_NEXT_CHANNEL, true);
-            confirmCalls = prefs.getBoolean(KEY_CONFIRM_CALLS, true);
-            editHistory = prefs.getBoolean(KEY_EDIT_HISTORY, true);
-            sendReadOnAction = prefs.getBoolean(KEY_SEND_READ_ON_ACTION, true);
-            keepExpiringMedia = prefs.getBoolean(KEY_KEEP_EXPIRING_MEDIA, true);
-            hideSimilarChannels = prefs.getBoolean(KEY_HIDE_SIMILAR_CHANNELS, true);
-            forwardNoQuote = prefs.getBoolean(KEY_FORWARD_NO_QUOTE, false);
-            disableProximity = prefs.getBoolean(KEY_DISABLE_PROXIMITY, false);
-            hidePhoneNumber = prefs.getBoolean(KEY_HIDE_PHONE_NUMBER, false);
-            showIdAndDc = prefs.getBoolean(KEY_SHOW_ID_AND_DC, true);
-            hideAllChatsTab = prefs.getBoolean(KEY_HIDE_ALL_CHATS_TAB, false);
-            doubleTapAction = prefs.getInt(KEY_DOUBLE_TAP_ACTION, DOUBLE_TAP_REACTION);
-            customFont = prefs.getBoolean(KEY_CUSTOM_FONT, true);
+            s.ghostMode = prefs.getBoolean(KEY_GHOST_MODE, false);
+            s.antiDelete = prefs.getBoolean(KEY_ANTI_DELETE, true);
+            s.saveRestricted = prefs.getBoolean(KEY_SAVE_RESTRICTED, true);
+            s.showSeconds = prefs.getBoolean(KEY_SHOW_SECONDS, false);
+            s.hideStories = prefs.getBoolean(KEY_HIDE_STORIES, false);
+            s.disableNextChannel = prefs.getBoolean(KEY_DISABLE_NEXT_CHANNEL, true);
+            s.confirmCalls = prefs.getBoolean(KEY_CONFIRM_CALLS, true);
+            s.editHistory = prefs.getBoolean(KEY_EDIT_HISTORY, true);
+            s.sendReadOnAction = prefs.getBoolean(KEY_SEND_READ_ON_ACTION, true);
+            s.keepExpiringMedia = prefs.getBoolean(KEY_KEEP_EXPIRING_MEDIA, true);
+            s.hideSimilarChannels = prefs.getBoolean(KEY_HIDE_SIMILAR_CHANNELS, true);
+            s.forwardNoQuote = prefs.getBoolean(KEY_FORWARD_NO_QUOTE, false);
+            s.disableProximity = prefs.getBoolean(KEY_DISABLE_PROXIMITY, false);
+            s.hidePhoneNumber = prefs.getBoolean(KEY_HIDE_PHONE_NUMBER, false);
+            s.showIdAndDc = prefs.getBoolean(KEY_SHOW_ID_AND_DC, true);
+            s.hideAllChatsTab = prefs.getBoolean(KEY_HIDE_ALL_CHATS_TAB, false);
+            s.doubleTapAction = prefs.getInt(KEY_DOUBLE_TAP_ACTION, DOUBLE_TAP_REACTION);
             boolean legacyGhost = prefs.getBoolean(KEY_GHOST_MODE, false);
-            ghostDontRead = prefs.getBoolean(KEY_GHOST_DONT_READ, legacyGhost && prefs.getBoolean("ghost_dont_read", true));
-            ghostDontReadStories = prefs.getBoolean(KEY_GHOST_DONT_READ_STORIES, legacyGhost && prefs.getBoolean("ghost_dont_read_stories", true));
-            ghostDontSendTyping = prefs.getBoolean(KEY_GHOST_DONT_SEND_TYPING, legacyGhost && prefs.getBoolean("ghost_dont_send_typing", true));
-            ghostStayOffline = prefs.getBoolean(KEY_GHOST_STAY_OFFLINE, legacyGhost && prefs.getBoolean("ghost_stay_offline", true));
-            ghostMode = ghostDontRead || ghostDontReadStories || ghostDontSendTyping || ghostStayOffline;
-            freeTranslator = prefs.getBoolean(KEY_FREE_TRANSLATOR, true);
-            hideSponsored = prefs.getBoolean(KEY_HIDE_SPONSORED, true);
-            defaultSilentSend = prefs.getBoolean(KEY_DEFAULT_SILENT_SEND, false);
-            dataSaver = prefs.getBoolean(KEY_DATA_SAVER, true);
-            hideKeyboardOnScroll = prefs.getBoolean(KEY_HIDE_KEYBOARD_ON_SCROLL, true);
-            AUTO_DELETE_TIMERS.clear();
+            s.ghostDontRead = prefs.getBoolean(KEY_GHOST_DONT_READ, legacyGhost && prefs.getBoolean("ghost_dont_read", true));
+            s.ghostDontReadStories = prefs.getBoolean(KEY_GHOST_DONT_READ_STORIES, legacyGhost && prefs.getBoolean("ghost_dont_read_stories", true));
+            s.ghostDontSendTyping = prefs.getBoolean(KEY_GHOST_DONT_SEND_TYPING, legacyGhost && prefs.getBoolean("ghost_dont_send_typing", true));
+            s.ghostStayOffline = prefs.getBoolean(KEY_GHOST_STAY_OFFLINE, legacyGhost && prefs.getBoolean("ghost_stay_offline", true));
+            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            s.freeTranslator = prefs.getBoolean(KEY_FREE_TRANSLATOR, true);
+            s.hideSponsored = prefs.getBoolean(KEY_HIDE_SPONSORED, true);
+            s.defaultSilentSend = prefs.getBoolean(KEY_DEFAULT_SILENT_SEND, false);
+            s.dataSaver = prefs.getBoolean(KEY_DATA_SAVER, true);
+            s.hideKeyboardOnScroll = prefs.getBoolean(KEY_HIDE_KEYBOARD_ON_SCROLL, true);
+            s.autoDeleteTimers.clear();
             Set<String> timerSet = prefs.getStringSet(KEY_AUTO_DELETE_TIMERS, null);
             if (timerSet != null) {
                 for (String entry : timerSet) {
@@ -149,67 +180,84 @@ public final class AlfgramConfig {
                             long did = Long.parseLong(entry.substring(0, idx));
                             int sec = Integer.parseInt(entry.substring(idx + 1));
                             if (sec > 0) {
-                                AUTO_DELETE_TIMERS.put(did, sec);
+                                s.autoDeleteTimers.put(did, sec);
                             }
                         } catch (Throwable ignore) {
                         }
                     }
                 }
             }
-            GHOST_EXCLUDED.clear();
+            s.ghostExcluded.clear();
             Set<String> excludedSet = prefs.getStringSet(KEY_GHOST_EXCLUDED, null);
             if (excludedSet != null) {
-                for (String s : excludedSet) {
+                for (String item : excludedSet) {
                     try {
-                        GHOST_EXCLUDED.add(Long.parseLong(s));
+                        s.ghostExcluded.add(Long.parseLong(item));
                     } catch (Throwable ignore) {
                     }
                 }
             }
-            GHOST_INCLUDED.clear();
+            s.ghostIncluded.clear();
             Set<String> includedSet = prefs.getStringSet(KEY_GHOST_INCLUDED, null);
             if (includedSet != null) {
-                for (String s : includedSet) {
+                for (String item : includedSet) {
                     try {
-                        GHOST_INCLUDED.add(Long.parseLong(s));
+                        s.ghostIncluded.add(Long.parseLong(item));
                     } catch (Throwable ignore) {
                     }
                 }
             }
-            loaded = true;
+            if (!globalFontLoaded) {
+                SharedPreferences mainPrefs = getPrefsForAccount(0);
+                if (mainPrefs != null) {
+                    customFont = mainPrefs.getBoolean(KEY_CUSTOM_FONT, true);
+                    globalFontLoaded = true;
+                }
+            }
+            s.loaded = true;
             loadHistoryAsync();
+            return s;
         }
     }
 
-    private static void saveBool(String key, boolean val) {
-        SharedPreferences prefs = getPrefs();
+    private static AccountState current() {
+        return getState(getActiveAccount());
+    }
+
+    public static void ensureLoaded() {
+        current();
+    }
+
+    private static void saveBool(int account, String key, boolean val) {
+        SharedPreferences prefs = getPrefsForAccount(account);
         if (prefs != null) {
             prefs.edit().putBoolean(key, val).apply();
         }
     }
 
-    private static void saveInt(String key, int val) {
-        SharedPreferences prefs = getPrefs();
+    private static void saveInt(int account, String key, int val) {
+        SharedPreferences prefs = getPrefsForAccount(account);
         if (prefs != null) {
             prefs.edit().putInt(key, val).apply();
         }
     }
 
     public static boolean isGhostMode() {
-        ensureLoaded();
-        return ghostDontRead || ghostDontReadStories || ghostDontSendTyping || ghostStayOffline;
+        AccountState s = current();
+        return s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
     }
 
     public static boolean toggleGhostMode() {
         synchronized (LOCK) {
-            ensureLoaded();
-            boolean enableAll = !isGhostMode();
-            ghostMode = enableAll;
-            ghostDontRead = enableAll;
-            ghostDontReadStories = enableAll;
-            ghostDontSendTyping = enableAll;
-            ghostStayOffline = enableAll;
-            SharedPreferences prefs = getPrefs();
+            int acc = getActiveAccount();
+            AccountState s = getState(acc);
+            boolean enableAll = !(s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline);
+            s.ghostMode = enableAll;
+            s.ghostDontRead = enableAll;
+            s.ghostDontReadStories = enableAll;
+            s.ghostDontSendTyping = enableAll;
+            s.ghostStayOffline = enableAll;
+            SharedPreferences prefs = getPrefsForAccount(acc);
             if (prefs != null) {
                 prefs.edit()
                         .putBoolean(KEY_GHOST_MODE, enableAll)
@@ -223,53 +271,57 @@ public final class AlfgramConfig {
         }
     }
 
-    public static boolean isGhostDontRead() { ensureLoaded(); return ghostDontRead; }
+    public static boolean isGhostDontRead() { return current().ghostDontRead; }
     public static boolean toggleGhostDontRead() {
         synchronized (LOCK) {
-            ensureLoaded();
-            ghostDontRead = !ghostDontRead;
-            ghostMode = isGhostMode();
-            saveBool(KEY_GHOST_DONT_READ, ghostDontRead);
-            return ghostDontRead;
+            int acc = getActiveAccount();
+            AccountState s = getState(acc);
+            s.ghostDontRead = !s.ghostDontRead;
+            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            saveBool(acc, KEY_GHOST_DONT_READ, s.ghostDontRead);
+            return s.ghostDontRead;
         }
     }
 
-    public static boolean isGhostDontReadStories() { ensureLoaded(); return ghostDontReadStories; }
+    public static boolean isGhostDontReadStories() { return current().ghostDontReadStories; }
     public static boolean toggleGhostDontReadStories() {
         synchronized (LOCK) {
-            ensureLoaded();
-            ghostDontReadStories = !ghostDontReadStories;
-            ghostMode = isGhostMode();
-            saveBool(KEY_GHOST_DONT_READ_STORIES, ghostDontReadStories);
-            return ghostDontReadStories;
+            int acc = getActiveAccount();
+            AccountState s = getState(acc);
+            s.ghostDontReadStories = !s.ghostDontReadStories;
+            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            saveBool(acc, KEY_GHOST_DONT_READ_STORIES, s.ghostDontReadStories);
+            return s.ghostDontReadStories;
         }
     }
 
-    public static boolean isGhostDontSendTyping() { ensureLoaded(); return ghostDontSendTyping; }
+    public static boolean isGhostDontSendTyping() { return current().ghostDontSendTyping; }
     public static boolean toggleGhostDontSendTyping() {
         synchronized (LOCK) {
-            ensureLoaded();
-            ghostDontSendTyping = !ghostDontSendTyping;
-            ghostMode = isGhostMode();
-            saveBool(KEY_GHOST_DONT_SEND_TYPING, ghostDontSendTyping);
-            return ghostDontSendTyping;
+            int acc = getActiveAccount();
+            AccountState s = getState(acc);
+            s.ghostDontSendTyping = !s.ghostDontSendTyping;
+            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            saveBool(acc, KEY_GHOST_DONT_SEND_TYPING, s.ghostDontSendTyping);
+            return s.ghostDontSendTyping;
         }
     }
 
-    public static boolean isGhostStayOffline() { ensureLoaded(); return ghostStayOffline; }
+    public static boolean isGhostStayOffline() { return current().ghostStayOffline; }
     public static boolean toggleGhostStayOffline() {
         synchronized (LOCK) {
-            ensureLoaded();
-            ghostStayOffline = !ghostStayOffline;
-            ghostMode = isGhostMode();
-            saveBool(KEY_GHOST_STAY_OFFLINE, ghostStayOffline);
-            return ghostStayOffline;
+            int acc = getActiveAccount();
+            AccountState s = getState(acc);
+            s.ghostStayOffline = !s.ghostStayOffline;
+            s.ghostMode = s.ghostDontRead || s.ghostDontReadStories || s.ghostDontSendTyping || s.ghostStayOffline;
+            saveBool(acc, KEY_GHOST_STAY_OFFLINE, s.ghostStayOffline);
+            return s.ghostStayOffline;
         }
     }
 
-    public static boolean isFreeTranslator() { ensureLoaded(); return freeTranslator; }
+    public static boolean isFreeTranslator() { return current().freeTranslator; }
     public static boolean toggleFreeTranslator() {
-        synchronized (LOCK) { ensureLoaded(); freeTranslator = !freeTranslator; saveBool(KEY_FREE_TRANSLATOR, freeTranslator); return freeTranslator; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.freeTranslator = !s.freeTranslator; saveBool(acc, KEY_FREE_TRANSLATOR, s.freeTranslator); return s.freeTranslator; }
     }
 
     private static void loadHistoryAsync() {
@@ -298,24 +350,24 @@ public final class AlfgramConfig {
         }
     }
 
-    public static boolean isHideSponsored() { ensureLoaded(); return hideSponsored; }
+    public static boolean isHideSponsored() { return current().hideSponsored; }
     public static boolean toggleHideSponsored() {
-        synchronized (LOCK) { ensureLoaded(); hideSponsored = !hideSponsored; saveBool(KEY_HIDE_SPONSORED, hideSponsored); return hideSponsored; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hideSponsored = !s.hideSponsored; saveBool(acc, KEY_HIDE_SPONSORED, s.hideSponsored); return s.hideSponsored; }
     }
 
-    public static boolean isDefaultSilentSend() { ensureLoaded(); return defaultSilentSend; }
+    public static boolean isDefaultSilentSend() { return current().defaultSilentSend; }
     public static boolean toggleDefaultSilentSend() {
-        synchronized (LOCK) { ensureLoaded(); defaultSilentSend = !defaultSilentSend; saveBool(KEY_DEFAULT_SILENT_SEND, defaultSilentSend); return defaultSilentSend; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.defaultSilentSend = !s.defaultSilentSend; saveBool(acc, KEY_DEFAULT_SILENT_SEND, s.defaultSilentSend); return s.defaultSilentSend; }
     }
 
-    public static boolean isDataSaver() { ensureLoaded(); return dataSaver; }
+    public static boolean isDataSaver() { return current().dataSaver; }
     public static boolean toggleDataSaver() {
-        synchronized (LOCK) { ensureLoaded(); dataSaver = !dataSaver; saveBool(KEY_DATA_SAVER, dataSaver); return dataSaver; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.dataSaver = !s.dataSaver; saveBool(acc, KEY_DATA_SAVER, s.dataSaver); return s.dataSaver; }
     }
 
-    public static boolean isHideKeyboardOnScroll() { ensureLoaded(); return hideKeyboardOnScroll; }
+    public static boolean isHideKeyboardOnScroll() { return current().hideKeyboardOnScroll; }
     public static boolean toggleHideKeyboardOnScroll() {
-        synchronized (LOCK) { ensureLoaded(); hideKeyboardOnScroll = !hideKeyboardOnScroll; saveBool(KEY_HIDE_KEYBOARD_ON_SCROLL, hideKeyboardOnScroll); return hideKeyboardOnScroll; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hideKeyboardOnScroll = !s.hideKeyboardOnScroll; saveBool(acc, KEY_HIDE_KEYBOARD_ON_SCROLL, s.hideKeyboardOnScroll); return s.hideKeyboardOnScroll; }
     }
 
     // Calibrated Telegram account creation anchors (sequential era: 2013-08 .. 2024-02)
@@ -441,9 +493,9 @@ public final class AlfgramConfig {
 
     public static int getAutoDeleteTimerForDialog(long dialogId) {
         if (dialogId == 0) return 0;
-        ensureLoaded();
+        AccountState s = current();
         synchronized (LOCK) {
-            Integer v = AUTO_DELETE_TIMERS.get(dialogId);
+            Integer v = s.autoDeleteTimers.get(dialogId);
             return v != null ? v : 0;
         }
     }
@@ -451,8 +503,9 @@ public final class AlfgramConfig {
     public static int cycleAutoDeleteTimerForDialog(long dialogId) {
         if (dialogId == 0) return 0;
         synchronized (LOCK) {
-            ensureLoaded();
-            Integer curObj = AUTO_DELETE_TIMERS.get(dialogId);
+            int acc = getActiveAccount();
+            AccountState s = getState(acc);
+            Integer curObj = s.autoDeleteTimers.get(dialogId);
             int cur = curObj != null ? curObj : 0;
             int next;
             if (cur == 0) next = 1;
@@ -463,14 +516,14 @@ public final class AlfgramConfig {
             else if (cur == 30) next = 60;
             else next = 0;
             if (next > 0) {
-                AUTO_DELETE_TIMERS.put(dialogId, next);
+                s.autoDeleteTimers.put(dialogId, next);
             } else {
-                AUTO_DELETE_TIMERS.remove(dialogId);
+                s.autoDeleteTimers.remove(dialogId);
             }
-            SharedPreferences prefs = getPrefs();
+            SharedPreferences prefs = getPrefsForAccount(acc);
             if (prefs != null) {
-                HashSet<String> out = new HashSet<>(AUTO_DELETE_TIMERS.size());
-                for (java.util.Map.Entry<Long, Integer> e : AUTO_DELETE_TIMERS.entrySet()) {
+                HashSet<String> out = new HashSet<>(s.autoDeleteTimers.size());
+                for (java.util.Map.Entry<Long, Integer> e : s.autoDeleteTimers.entrySet()) {
                     out.add(e.getKey() + ":" + e.getValue());
                 }
                 prefs.edit().putStringSet(KEY_AUTO_DELETE_TIMERS, out).apply();
@@ -481,39 +534,39 @@ public final class AlfgramConfig {
 
     public static boolean isGhostExcluded(long dialogId) {
         if (dialogId == 0) return false;
-        ensureLoaded();
+        AccountState s = current();
         synchronized (LOCK) {
-            return GHOST_EXCLUDED.contains(dialogId);
+            return s.ghostExcluded.contains(dialogId);
         }
     }
 
     public static boolean isGhostIncluded(long dialogId) {
         if (dialogId == 0) return false;
-        ensureLoaded();
+        AccountState s = current();
         synchronized (LOCK) {
-            return GHOST_INCLUDED.contains(dialogId);
+            return s.ghostIncluded.contains(dialogId);
         }
     }
 
     public static boolean isGhostActiveForDialog(long dialogId) {
         if (dialogId == 0) return isGhostMode();
-        ensureLoaded();
+        AccountState s = current();
         synchronized (LOCK) {
-            if (GHOST_EXCLUDED.contains(dialogId)) return false;
-            if (GHOST_INCLUDED.contains(dialogId)) return true;
+            if (s.ghostExcluded.contains(dialogId)) return false;
+            if (s.ghostIncluded.contains(dialogId)) return true;
         }
-        return ghostDontRead || ghostDontSendTyping || ghostDontReadStories;
+        return s.ghostDontRead || s.ghostDontSendTyping || s.ghostDontReadStories;
     }
 
-    private static void saveGhostSetsLocked() {
-        SharedPreferences prefs = getPrefs();
+    private static void saveGhostSetsLocked(int acc, AccountState s) {
+        SharedPreferences prefs = getPrefsForAccount(acc);
         if (prefs == null) return;
-        HashSet<String> ex = new HashSet<>(GHOST_EXCLUDED.size());
-        for (Long id : GHOST_EXCLUDED) {
+        HashSet<String> ex = new HashSet<>(s.ghostExcluded.size());
+        for (Long id : s.ghostExcluded) {
             ex.add(String.valueOf(id));
         }
-        HashSet<String> inc = new HashSet<>(GHOST_INCLUDED.size());
-        for (Long id : GHOST_INCLUDED) {
+        HashSet<String> inc = new HashSet<>(s.ghostIncluded.size());
+        for (Long id : s.ghostIncluded) {
             inc.add(String.valueOf(id));
         }
         prefs.edit()
@@ -525,26 +578,27 @@ public final class AlfgramConfig {
     public static boolean toggleGhostForDialog(long dialogId) {
         if (dialogId == 0) return false;
         synchronized (LOCK) {
-            ensureLoaded();
-            boolean globalChatGhost = ghostDontRead || ghostDontSendTyping || ghostDontReadStories;
-            boolean currentlyActive = !GHOST_EXCLUDED.contains(dialogId) && (GHOST_INCLUDED.contains(dialogId) || globalChatGhost);
+            int acc = getActiveAccount();
+            AccountState s = getState(acc);
+            boolean globalChatGhost = s.ghostDontRead || s.ghostDontSendTyping || s.ghostDontReadStories;
+            boolean currentlyActive = !s.ghostExcluded.contains(dialogId) && (s.ghostIncluded.contains(dialogId) || globalChatGhost);
             boolean nowActive;
             if (currentlyActive) {
-                GHOST_INCLUDED.remove(dialogId);
+                s.ghostIncluded.remove(dialogId);
                 if (globalChatGhost) {
-                    GHOST_EXCLUDED.add(dialogId);
+                    s.ghostExcluded.add(dialogId);
                 } else {
-                    GHOST_EXCLUDED.remove(dialogId);
+                    s.ghostExcluded.remove(dialogId);
                 }
                 nowActive = false;
             } else {
-                GHOST_EXCLUDED.remove(dialogId);
-                if (!ghostDontRead) {
-                    GHOST_INCLUDED.add(dialogId);
+                s.ghostExcluded.remove(dialogId);
+                if (!s.ghostDontRead) {
+                    s.ghostIncluded.add(dialogId);
                 }
                 nowActive = true;
             }
-            saveGhostSetsLocked();
+            saveGhostSetsLocked(acc, s);
             return nowActive;
         }
     }
@@ -554,9 +608,9 @@ public final class AlfgramConfig {
     }
 
     public static int getGhostExcludedCount() {
-        ensureLoaded();
+        AccountState s = current();
         synchronized (LOCK) {
-            return GHOST_EXCLUDED.size();
+            return s.ghostExcluded.size();
         }
     }
 
@@ -602,93 +656,94 @@ public final class AlfgramConfig {
         }
     }
 
-    public static boolean isAntiDelete() { ensureLoaded(); return antiDelete; }
+    public static boolean isAntiDelete() { return current().antiDelete; }
     public static boolean toggleAntiDelete() {
-        synchronized (LOCK) { ensureLoaded(); antiDelete = !antiDelete; saveBool(KEY_ANTI_DELETE, antiDelete); return antiDelete; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.antiDelete = !s.antiDelete; saveBool(acc, KEY_ANTI_DELETE, s.antiDelete); return s.antiDelete; }
     }
 
-    public static boolean isSaveRestricted() { ensureLoaded(); return saveRestricted; }
+    public static boolean isSaveRestricted() { return current().saveRestricted; }
     public static boolean toggleSaveRestricted() {
-        synchronized (LOCK) { ensureLoaded(); saveRestricted = !saveRestricted; saveBool(KEY_SAVE_RESTRICTED, saveRestricted); return saveRestricted; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.saveRestricted = !s.saveRestricted; saveBool(acc, KEY_SAVE_RESTRICTED, s.saveRestricted); return s.saveRestricted; }
     }
 
-    public static boolean isShowSeconds() { ensureLoaded(); return showSeconds; }
+    public static boolean isShowSeconds() { return current().showSeconds; }
     public static boolean toggleShowSeconds() {
-        synchronized (LOCK) { ensureLoaded(); showSeconds = !showSeconds; saveBool(KEY_SHOW_SECONDS, showSeconds); return showSeconds; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.showSeconds = !s.showSeconds; saveBool(acc, KEY_SHOW_SECONDS, s.showSeconds); return s.showSeconds; }
     }
 
-    public static boolean isHideStories() { ensureLoaded(); return hideStories; }
+    public static boolean isHideStories() { return current().hideStories; }
     public static boolean toggleHideStories() {
-        synchronized (LOCK) { ensureLoaded(); hideStories = !hideStories; saveBool(KEY_HIDE_STORIES, hideStories); return hideStories; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hideStories = !s.hideStories; saveBool(acc, KEY_HIDE_STORIES, s.hideStories); return s.hideStories; }
     }
 
-    public static boolean isDisableNextChannel() { ensureLoaded(); return disableNextChannel; }
+    public static boolean isDisableNextChannel() { return current().disableNextChannel; }
     public static boolean toggleDisableNextChannel() {
-        synchronized (LOCK) { ensureLoaded(); disableNextChannel = !disableNextChannel; saveBool(KEY_DISABLE_NEXT_CHANNEL, disableNextChannel); return disableNextChannel; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.disableNextChannel = !s.disableNextChannel; saveBool(acc, KEY_DISABLE_NEXT_CHANNEL, s.disableNextChannel); return s.disableNextChannel; }
     }
 
-    public static boolean isConfirmCalls() { ensureLoaded(); return confirmCalls; }
+    public static boolean isConfirmCalls() { return current().confirmCalls; }
     public static boolean toggleConfirmCalls() {
-        synchronized (LOCK) { ensureLoaded(); confirmCalls = !confirmCalls; saveBool(KEY_CONFIRM_CALLS, confirmCalls); return confirmCalls; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.confirmCalls = !s.confirmCalls; saveBool(acc, KEY_CONFIRM_CALLS, s.confirmCalls); return s.confirmCalls; }
     }
 
-    public static boolean isEditHistory() { ensureLoaded(); return editHistory; }
+    public static boolean isEditHistory() { return current().editHistory; }
     public static boolean toggleEditHistory() {
-        synchronized (LOCK) { ensureLoaded(); editHistory = !editHistory; saveBool(KEY_EDIT_HISTORY, editHistory); return editHistory; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.editHistory = !s.editHistory; saveBool(acc, KEY_EDIT_HISTORY, s.editHistory); return s.editHistory; }
     }
 
-    public static boolean isSendReadOnAction() { ensureLoaded(); return sendReadOnAction; }
+    public static boolean isSendReadOnAction() { return current().sendReadOnAction; }
     public static boolean toggleSendReadOnAction() {
-        synchronized (LOCK) { ensureLoaded(); sendReadOnAction = !sendReadOnAction; saveBool(KEY_SEND_READ_ON_ACTION, sendReadOnAction); return sendReadOnAction; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.sendReadOnAction = !s.sendReadOnAction; saveBool(acc, KEY_SEND_READ_ON_ACTION, s.sendReadOnAction); return s.sendReadOnAction; }
     }
 
-    public static boolean isKeepExpiringMedia() { ensureLoaded(); return keepExpiringMedia; }
+    public static boolean isKeepExpiringMedia() { return current().keepExpiringMedia; }
     public static boolean toggleKeepExpiringMedia() {
-        synchronized (LOCK) { ensureLoaded(); keepExpiringMedia = !keepExpiringMedia; saveBool(KEY_KEEP_EXPIRING_MEDIA, keepExpiringMedia); return keepExpiringMedia; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.keepExpiringMedia = !s.keepExpiringMedia; saveBool(acc, KEY_KEEP_EXPIRING_MEDIA, s.keepExpiringMedia); return s.keepExpiringMedia; }
     }
 
-    public static boolean isHideSimilarChannels() { ensureLoaded(); return hideSimilarChannels; }
+    public static boolean isHideSimilarChannels() { return current().hideSimilarChannels; }
     public static boolean toggleHideSimilarChannels() {
-        synchronized (LOCK) { ensureLoaded(); hideSimilarChannels = !hideSimilarChannels; saveBool(KEY_HIDE_SIMILAR_CHANNELS, hideSimilarChannels); return hideSimilarChannels; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hideSimilarChannels = !s.hideSimilarChannels; saveBool(acc, KEY_HIDE_SIMILAR_CHANNELS, s.hideSimilarChannels); return s.hideSimilarChannels; }
     }
 
-    public static boolean isForwardNoQuote() { ensureLoaded(); return forwardNoQuote; }
+    public static boolean isForwardNoQuote() { return current().forwardNoQuote; }
     public static boolean toggleForwardNoQuote() {
-        synchronized (LOCK) { ensureLoaded(); forwardNoQuote = !forwardNoQuote; saveBool(KEY_FORWARD_NO_QUOTE, forwardNoQuote); return forwardNoQuote; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.forwardNoQuote = !s.forwardNoQuote; saveBool(acc, KEY_FORWARD_NO_QUOTE, s.forwardNoQuote); return s.forwardNoQuote; }
     }
 
-    public static boolean isDisableProximity() { ensureLoaded(); return disableProximity; }
+    public static boolean isDisableProximity() { return current().disableProximity; }
     public static boolean toggleDisableProximity() {
-        synchronized (LOCK) { ensureLoaded(); disableProximity = !disableProximity; saveBool(KEY_DISABLE_PROXIMITY, disableProximity); return disableProximity; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.disableProximity = !s.disableProximity; saveBool(acc, KEY_DISABLE_PROXIMITY, s.disableProximity); return s.disableProximity; }
     }
 
-    public static boolean isHidePhoneNumber() { ensureLoaded(); return hidePhoneNumber; }
+    public static boolean isHidePhoneNumber() { return current().hidePhoneNumber; }
     public static boolean toggleHidePhoneNumber() {
-        synchronized (LOCK) { ensureLoaded(); hidePhoneNumber = !hidePhoneNumber; saveBool(KEY_HIDE_PHONE_NUMBER, hidePhoneNumber); return hidePhoneNumber; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hidePhoneNumber = !s.hidePhoneNumber; saveBool(acc, KEY_HIDE_PHONE_NUMBER, s.hidePhoneNumber); return s.hidePhoneNumber; }
     }
 
-    public static boolean isShowIdAndDc() { ensureLoaded(); return showIdAndDc; }
+    public static boolean isShowIdAndDc() { return current().showIdAndDc; }
     public static boolean toggleShowIdAndDc() {
-        synchronized (LOCK) { ensureLoaded(); showIdAndDc = !showIdAndDc; saveBool(KEY_SHOW_ID_AND_DC, showIdAndDc); return showIdAndDc; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.showIdAndDc = !s.showIdAndDc; saveBool(acc, KEY_SHOW_ID_AND_DC, s.showIdAndDc); return s.showIdAndDc; }
     }
 
-    public static boolean isHideAllChatsTab() { ensureLoaded(); return hideAllChatsTab; }
+    public static boolean isHideAllChatsTab() { return current().hideAllChatsTab; }
     public static boolean toggleHideAllChatsTab() {
-        synchronized (LOCK) { ensureLoaded(); hideAllChatsTab = !hideAllChatsTab; saveBool(KEY_HIDE_ALL_CHATS_TAB, hideAllChatsTab); return hideAllChatsTab; }
+        synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hideAllChatsTab = !s.hideAllChatsTab; saveBool(acc, KEY_HIDE_ALL_CHATS_TAB, s.hideAllChatsTab); return s.hideAllChatsTab; }
     }
 
     public static boolean isCustomFont() { ensureLoaded(); return customFont; }
     public static boolean toggleCustomFont() {
-        synchronized (LOCK) { ensureLoaded(); customFont = !customFont; saveBool(KEY_CUSTOM_FONT, customFont); return customFont; }
+        synchronized (LOCK) { ensureLoaded(); customFont = !customFont; saveBool(0, KEY_CUSTOM_FONT, customFont); return customFont; }
     }
 
-    public static int getDoubleTapAction() { ensureLoaded(); return doubleTapAction; }
+    public static int getDoubleTapAction() { return current().doubleTapAction; }
     public static int cycleDoubleTapAction() {
         synchronized (LOCK) {
-            ensureLoaded();
-            doubleTapAction = (doubleTapAction + 1) % 4;
-            saveInt(KEY_DOUBLE_TAP_ACTION, doubleTapAction);
-            return doubleTapAction;
+            int acc = getActiveAccount();
+            AccountState s = getState(acc);
+            s.doubleTapAction = (s.doubleTapAction + 1) % 4;
+            saveInt(acc, KEY_DOUBLE_TAP_ACTION, s.doubleTapAction);
+            return s.doubleTapAction;
         }
     }
 
@@ -885,37 +940,30 @@ public final class AlfgramConfig {
         return null;
     }
 
+    static void setActiveAccountForTest(int account) {
+        synchronized (LOCK) {
+            testAccountOverride = account;
+            if (account >= 0 && account < ACCOUNT_STATES.length && ACCOUNT_STATES[account] == null) {
+                AccountState s = new AccountState();
+                s.loaded = true;
+                ACCOUNT_STATES[account] = s;
+            }
+        }
+    }
+
     static void resetForTest() {
         synchronized (LOCK) {
-            loaded = true;
-            ghostMode = false;
-            antiDelete = true;
-            saveRestricted = true;
-            showSeconds = false;
-            hideStories = false;
-            disableNextChannel = true;
-            confirmCalls = true;
-            editHistory = true;
-            sendReadOnAction = true;
-            keepExpiringMedia = true;
-            hideSimilarChannels = true;
-            forwardNoQuote = false;
-            disableProximity = false;
-            hidePhoneNumber = false;
-            showIdAndDc = true;
-            hideAllChatsTab = false;
-            doubleTapAction = DOUBLE_TAP_REACTION;
+            testAccountOverride = 0;
+            globalFontLoaded = true;
             customFont = true;
-            ghostDontRead = false;
-            ghostDontReadStories = false;
-            ghostDontSendTyping = false;
-            ghostStayOffline = false;
-            freeTranslator = true;
-            hideSponsored = true;
             historyLoaded = false;
+            for (int i = 0; i < ACCOUNT_STATES.length; i++) {
+                AccountState s = new AccountState();
+                s.loaded = true;
+                ACCOUNT_STATES[i] = s;
+            }
             DELETED_KEYS.clear();
             MESSAGE_TEXT_CACHE.clear();
-            GHOST_EXCLUDED.clear();
             ALLOW_READ_ONCE.remove();
         }
     }

@@ -147,4 +147,40 @@ public class AlfgramConfigTest {
         assertTrue(AlfgramConfig.isMessageDeleted(0L, 20));
         assertFalse(AlfgramConfig.isMessageDeleted(-100123L, 99));
     }
+
+    @Test
+    public void testPerAccountSettingsIsolation() {
+        // Account 0 defaults
+        AlfgramConfig.setActiveAccountForTest(0);
+        assertFalse(AlfgramConfig.isGhostMode());
+        assertTrue(AlfgramConfig.isAntiDelete());
+        assertEquals(AlfgramConfig.DOUBLE_TAP_REACTION, AlfgramConfig.getDoubleTapAction());
+
+        // Enable ghost mode, disable anti-delete, cycle double-tap on Account 0
+        assertTrue(AlfgramConfig.toggleGhostMode());
+        assertFalse(AlfgramConfig.toggleAntiDelete());
+        assertEquals(AlfgramConfig.DOUBLE_TAP_REPLY, AlfgramConfig.cycleDoubleTapAction());
+        assertTrue(AlfgramConfig.toggleHideStories());
+        assertTrue(AlfgramConfig.toggleGhostExcluded(42L));
+
+        // Account 1 must remain completely independent with defaults
+        AlfgramConfig.setActiveAccountForTest(1);
+        assertFalse(AlfgramConfig.isGhostMode());
+        assertTrue(AlfgramConfig.isAntiDelete());
+        assertEquals(AlfgramConfig.DOUBLE_TAP_REACTION, AlfgramConfig.getDoubleTapAction());
+        assertFalse(AlfgramConfig.isHideStories());
+        assertFalse(AlfgramConfig.isGhostExcluded(42L));
+
+        // Shared app-wide font stays synchronized across accounts
+        assertTrue(AlfgramConfig.isCustomFont());
+        assertFalse(AlfgramConfig.toggleCustomFont());
+        AlfgramConfig.setActiveAccountForTest(0);
+        assertFalse(AlfgramConfig.isCustomFont());
+
+        // Account 0 retained its own independent settings
+        assertTrue(AlfgramConfig.isGhostMode());
+        assertFalse(AlfgramConfig.isAntiDelete());
+        assertEquals(AlfgramConfig.DOUBLE_TAP_REPLY, AlfgramConfig.getDoubleTapAction());
+        assertTrue(AlfgramConfig.isHideStories());
+    }
 }
