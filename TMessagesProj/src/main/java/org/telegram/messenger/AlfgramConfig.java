@@ -318,7 +318,9 @@ public final class AlfgramConfig {
             Integer curObj = AUTO_DELETE_TIMERS.get(dialogId);
             int cur = curObj != null ? curObj : 0;
             int next;
-            if (cur == 0) next = 5;
+            if (cur == 0) next = 1;
+            else if (cur == 1) next = 3;
+            else if (cur == 3) next = 5;
             else if (cur == 5) next = 15;
             else if (cur == 15) next = 30;
             else if (cur == 30) next = 60;
