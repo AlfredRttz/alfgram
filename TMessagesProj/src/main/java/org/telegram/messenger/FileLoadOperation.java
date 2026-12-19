@@ -163,17 +163,17 @@ public class FileLoadOperation {
     private final static int stateCanceled = 4;
     private final static int stateCancelling = 5;
 
-    private int downloadChunkSize = 1024 * 32;
-    private int downloadChunkSizeBig = 1024 * 128;
+    private int downloadChunkSize = 1024 * 128;
+    private int downloadChunkSizeBig = 1024 * 512;
     private int cdnChunkCheckSize = 1024 * 128;
-    private int maxDownloadRequests = 4;
-    private int maxDownloadRequestsBig = 4;
-    private int bigFileSizeFrom = 10 * 1024 * 1024;
+    private int maxDownloadRequests = 8;
+    private int maxDownloadRequestsBig = 16;
+    private int bigFileSizeFrom = 2 * 1024 * 1024;
     private int maxCdnParts = (int) (FileLoader.DEFAULT_MAX_FILE_SIZE / downloadChunkSizeBig);
 
     //load small parts for stream
-    private int downloadChunkSizeAnimation = 1024 * 128;
-    private int maxDownloadRequestsAnimation = 4;
+    private int downloadChunkSizeAnimation = 1024 * 256;
+    private int maxDownloadRequestsAnimation = 8;
 
     private final static int preloadMaxBytes = 2 * 1024 * 1024;
 
@@ -303,8 +303,8 @@ public class FileLoadOperation {
             // Alfgram Speed Boost: larger chunks & higher concurrent download requests
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;
-            maxDownloadRequestsBig = 12;
-            maxDownloadRequestsAnimation = 6;
+            maxDownloadRequestsBig = 16;
+            maxDownloadRequestsAnimation = 8;
         } else {
             downloadChunkSizeBig = 1024 * 128;
             maxDownloadRequests = 6;
@@ -859,9 +859,10 @@ public class FileLoadOperation {
                 totalBytesCount > 0 && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
-            downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 2;
-            int byteBudget = (premium ? 16 : 2) * 1024 * 1024;
-            currentMaxDownloadRequests = byteBudget / currentDownloadChunkSize;
+            // Alfgram Speed Boost: 4 parallel download connections & 8 MB window for non-Premium (8 connections / 16 MB for Premium)
+            downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 4;
+            int byteBudget = (premium ? 16 : 8) * 1024 * 1024;
+            currentMaxDownloadRequests = Math.max(4, byteBudget / currentDownloadChunkSize);
         }
     }
 

@@ -38,14 +38,14 @@ public class FileUploadOperation {
     private boolean isLastPart;
     private boolean nextPartFirst;
     private int operationGuid;
-    private static final int minUploadChunkSize = 64;
+    private static final int minUploadChunkSize = 128;
     // Big files use the largest part the server accepts: each part costs roughly fixed time on the server.
     private static final int minUploadChunkSizeBig = 512;
     private static final int minUploadChunkSlowNetworkSize = 32;
     private static final int initialRequestsCount = 4;
     private static final int initialRequestsSlowNetworkCount = 1;
-    private static final int maxUploadingKBytes = 1024 * 2;
-    private static final int maxUploadingKBytesPremium = 1024 * 4;
+    private static final int maxUploadingKBytes = 1024 * 4;
+    private static final int maxUploadingKBytesPremium = 1024 * 8;
     private static final int maxUploadingSlowNetworkKBytes = 32;
 
     private int maxRequestsCount;
@@ -329,7 +329,10 @@ public class FileUploadOperation {
                 if (AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() && totalFileSize > FileLoader.DEFAULT_MAX_FILE_SIZE) {
                     maxUploadParts = MessagesController.getInstance(currentAccount).config.uploadMaxFilePartsPremium.get();
                 }
-                uploadChunkSize = (int) Math.max(slowNetwork ? minUploadChunkSlowNetworkSize : isBigFile ? minUploadChunkSizeBig : minUploadChunkSize, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
+                int baseMinChunk = slowNetwork ? minUploadChunkSlowNetworkSize
+                        : (isBigFile || totalFileSize >= 2 * 1024 * 1024) ? minUploadChunkSizeBig
+                        : (totalFileSize >= 512 * 1024 ? 256 : minUploadChunkSize);
+                uploadChunkSize = (int) Math.max(baseMinChunk, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
                 if (1024 % uploadChunkSize != 0) {
                     int chunkSize = 64;
                     while (uploadChunkSize > chunkSize) {
@@ -340,8 +343,8 @@ public class FileUploadOperation {
                 boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();
                 int uploadLimitKBytes = slowNetwork ? maxUploadingSlowNetworkKBytes : (isPremium ? maxUploadingKBytesPremium : maxUploadingKBytes);
                 maxRequestsCount = Math.max(1, uploadLimitKBytes / uploadChunkSize);
-                // Avoid saturating proxies/non-premium accounts with 8 parallel sessions (prevents FLOOD_WAIT & upload stalls)
-                uploadConnectionsCount = isPremium ? (isBigFile ? 4 : 2) : 2;
+                // Alfgram Speed Boost: balanced parallel upload sessions (fast without triggering FLOOD_WAIT or proxy saturation)
+                uploadConnectionsCount = isPremium ? (isBigFile ? 6 : 4) : (isBigFile || totalFileSize >= 2 * 1024 * 1024 ? 4 : 2);
 
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);
