@@ -303,7 +303,7 @@ public class FileLoadOperation {
             // Alfgram Ultra Speed Boost: max 512 KB chunks & high concurrency for big files (>= 2 MB),
             // while keeping 32 KB / 4 requests for avatars & small files to avoid MTProto LIMIT_INVALID.
             downloadChunkSizeBig = 1024 * 512;
-            maxDownloadRequests = 8;
+            maxDownloadRequests = 4;
             maxDownloadRequestsBig = 32;
             maxDownloadRequestsAnimation = 16;
         } else {
@@ -856,8 +856,11 @@ public class FileLoadOperation {
     // Snapshot the policy for this operation, including its connection pool.
     // Streams use it too, like TDLib, which shares one downloader between streaming and downloads.
     private void updateDownloadByteBudget() {
+        // Only apply the ultra multi-socket byte budget to big files (>= 2 MB).
+        // Small files, photos, thumbnails & avatars stay on 32 KB / 4 requests so galleries and
+        // chat photo grids never flood Telegram servers with 512-request bursts.
         useDownloadByteBudget = !MessagesController.getInstance(currentAccount).config.downloadImprovementKillswitch.get() &&
-                totalBytesCount > 0 && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
+                totalBytesCount >= bigFileSizeFrom && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
             // Alfgram Ultra Speed Boost: all 8 native download sockets (tgnet DOWNLOAD_CONNECTIONS_COUNT = 8, power of 2 for bitmask)
@@ -866,7 +869,9 @@ public class FileLoadOperation {
             boolean saveStreamData = isStream && AlfgramConfig.isDataSaverForAccount(currentAccount);
             downloadConnectionsCount = saveStreamData ? 4 : ConnectionsManager.DownloadConnectionsCount;
             int byteBudget = (saveStreamData ? 4 : (premium ? 24 : 16)) * 1024 * 1024;
-            currentMaxDownloadRequests = Math.max(4, byteBudget / currentDownloadChunkSize);
+            currentMaxDownloadRequests = Math.max(4, Math.min(maxDownloadRequestsBig, byteBudget / currentDownloadChunkSize));
+        } else {
+            downloadConnectionsCount = 2;
         }
     }
 
