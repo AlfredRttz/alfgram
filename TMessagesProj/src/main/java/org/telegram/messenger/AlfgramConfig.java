@@ -364,6 +364,7 @@ public final class AlfgramConfig {
     }
 
     public static boolean isDefaultSilentSend() { return current().defaultSilentSend; }
+    public static boolean isDefaultSilentSendForAccount(int account) { return getState(account).defaultSilentSend; }
     public static boolean toggleDefaultSilentSend() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.defaultSilentSend = !s.defaultSilentSend; saveBool(acc, KEY_DEFAULT_SILENT_SEND, s.defaultSilentSend); return s.defaultSilentSend; }
     }
@@ -501,8 +502,12 @@ public final class AlfgramConfig {
     }
 
     public static int getAutoDeleteTimerForDialog(long dialogId) {
+        return getAutoDeleteTimerForDialogForAccount(getActiveAccount(), dialogId);
+    }
+
+    public static int getAutoDeleteTimerForDialogForAccount(int account, long dialogId) {
         if (dialogId == 0) return 0;
-        AccountState s = current();
+        AccountState s = getState(account);
         synchronized (LOCK) {
             Integer v = s.autoDeleteTimers.get(dialogId);
             return v != null ? v : 0;
@@ -739,6 +744,7 @@ public final class AlfgramConfig {
     }
 
     public static boolean isSendReadOnAction() { return current().sendReadOnAction; }
+    public static boolean isSendReadOnActionForAccount(int account) { return getState(account).sendReadOnAction; }
     public static boolean toggleSendReadOnAction() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.sendReadOnAction = !s.sendReadOnAction; saveBool(acc, KEY_SEND_READ_ON_ACTION, s.sendReadOnAction); return s.sendReadOnAction; }
     }
@@ -756,6 +762,7 @@ public final class AlfgramConfig {
     }
 
     public static boolean isForwardNoQuote() { return current().forwardNoQuote; }
+    public static boolean isForwardNoQuoteForAccount(int account) { return getState(account).forwardNoQuote; }
     public static boolean toggleForwardNoQuote() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.forwardNoQuote = !s.forwardNoQuote; saveBool(acc, KEY_FORWARD_NO_QUOTE, s.forwardNoQuote); return s.forwardNoQuote; }
     }

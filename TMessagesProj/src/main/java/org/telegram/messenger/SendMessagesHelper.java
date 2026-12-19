@@ -2249,7 +2249,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (messages == null || messages.isEmpty()) {
             return 0;
         }
-        if (AlfgramConfig.isForwardNoQuote() && !forwardFromMyName) {
+        if (AlfgramConfig.isForwardNoQuoteForAccount(currentAccount) && !forwardFromMyName) {
             return sendMessage(messages, peer, true, hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams);
         }
         int sendResult = 0;
@@ -4459,7 +4459,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         TLRPC.TL_messageMediaToDo todo = sendMessageParams.todo;
         TLRPC.TL_messageMediaInvoice invoice = sendMessageParams.invoice;
         long peer = sendMessageParams.peer;
-        if (peer != 0 && AlfgramConfig.shouldBlockRead(peer) && AlfgramConfig.isSendReadOnAction()) {
+        if (peer != 0 && AlfgramConfig.shouldBlockReadForAccount(currentAccount, peer) && AlfgramConfig.isSendReadOnActionForAccount(currentAccount)) {
             final long readPeer = peer;
             TLRPC.Dialog dlg = getMessagesController().dialogs_dict.get(readPeer);
             final int maxId = dlg != null && dlg.top_message > 0 ? dlg.top_message : 0;
@@ -4477,7 +4477,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         ArrayList<TLRPC.MessageEntity> entities = sendMessageParams.entities;
         TLRPC.ReplyMarkup replyMarkup = sendMessageParams.replyMarkup;
         HashMap<String, String> params = sendMessageParams.params;
-        boolean notify = sendMessageParams.notify && !AlfgramConfig.isDefaultSilentSend();
+        boolean notify = sendMessageParams.notify && !AlfgramConfig.isDefaultSilentSendForAccount(currentAccount);
         int scheduleDate = sendMessageParams.scheduleDate;
         int scheduleRepeatPeriod = sendMessageParams.scheduleRepeatPeriod;
         int ttl = sendMessageParams.ttl;
@@ -12614,7 +12614,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (scheduled || dialogId == 0 || msgId <= 0 || DialogObject.isEncryptedDialog(dialogId)) {
             return;
         }
-        int delaySec = AlfgramConfig.getAutoDeleteTimerForDialog(dialogId);
+        int delaySec = AlfgramConfig.getAutoDeleteTimerForDialogForAccount(currentAccount, dialogId);
         if (delaySec <= 0) {
             return;
         }

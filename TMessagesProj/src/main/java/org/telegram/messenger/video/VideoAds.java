@@ -194,7 +194,7 @@ public static VideoAds make(
     private int requestId;
     private boolean loading, loaded;
     private void load() {
-        if (org.telegram.messenger.AlfgramConfig.isHideSponsored()) {
+        if (org.telegram.messenger.AlfgramConfig.isHideSponsoredForAccount(currentAccount)) {
             loaded = true;
             loading = false;
             return;

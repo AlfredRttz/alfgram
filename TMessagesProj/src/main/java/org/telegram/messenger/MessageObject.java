@@ -2077,12 +2077,12 @@ public class MessageObject {
 
         currentAccount = accountNum;
         messageOwner = message;
-        if (message != null && AlfgramConfig.isSaveRestricted()) {
+        if (message != null && AlfgramConfig.isSaveRestrictedForAccount(accountNum)) {
             message.noforwards = false;
         }
         if (message != null && message.message != null && !message.message.isEmpty()) {
             AlfgramConfig.upgradeLegacyEditHistory(message);
-            if (AlfgramConfig.isEditHistory()) {
+            if (AlfgramConfig.isEditHistoryForAccount(accountNum)) {
                 AlfgramConfig.rememberMessageText(getDialogId(message), message.id, message.message);
             }
         }

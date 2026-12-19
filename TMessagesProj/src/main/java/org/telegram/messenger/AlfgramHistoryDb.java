@@ -43,10 +43,25 @@ final class AlfgramHistoryDb extends SQLiteOpenHelper {
         return instance;
     }
 
+    private int deletedWritesSincePrune;
+    private int editWritesSincePrune;
+
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_DELETED + " (k INTEGER PRIMARY KEY, ts INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_EDITS + " (k INTEGER PRIMARY KEY, txt TEXT NOT NULL, ts INTEGER NOT NULL)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_deleted_ts ON " + TABLE_DELETED + " (ts)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_edits_ts ON " + TABLE_EDITS + " (ts)");
+    }
+
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+        try {
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_deleted_ts ON " + TABLE_DELETED + " (ts)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_edits_ts ON " + TABLE_EDITS + " (ts)");
+        } catch (Throwable ignore) {
+        }
     }
 
     @Override
@@ -91,7 +106,11 @@ final class AlfgramHistoryDb extends SQLiteOpenHelper {
                     cv.put("ts", now + i);
                     db.insertWithOnConflict(TABLE_DELETED, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
                 }
-                db.execSQL("DELETE FROM " + TABLE_DELETED + " WHERE k NOT IN (SELECT k FROM " + TABLE_DELETED + " ORDER BY ts DESC LIMIT " + maxRows + ")");
+                deletedWritesSincePrune += keys.size();
+                if (deletedWritesSincePrune >= 64) {
+                    deletedWritesSincePrune = 0;
+                    db.execSQL("DELETE FROM " + TABLE_DELETED + " WHERE k NOT IN (SELECT k FROM " + TABLE_DELETED + " ORDER BY ts DESC LIMIT " + maxRows + ")");
+                }
                 db.setTransactionSuccessful();
             } finally {
                 db.endTransaction();
@@ -109,7 +128,10 @@ final class AlfgramHistoryDb extends SQLiteOpenHelper {
             cv.put("txt", text);
             cv.put("ts", System.currentTimeMillis());
             db.insertWithOnConflict(TABLE_EDITS, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
-            db.execSQL("DELETE FROM " + TABLE_EDITS + " WHERE k NOT IN (SELECT k FROM " + TABLE_EDITS + " ORDER BY ts DESC LIMIT " + maxRows + ")");
+            if (++editWritesSincePrune >= 64) {
+                editWritesSincePrune = 0;
+                db.execSQL("DELETE FROM " + TABLE_EDITS + " WHERE k NOT IN (SELECT k FROM " + TABLE_EDITS + " ORDER BY ts DESC LIMIT " + maxRows + ")");
+            }
         } catch (Throwable ignore) {
         }
     }
