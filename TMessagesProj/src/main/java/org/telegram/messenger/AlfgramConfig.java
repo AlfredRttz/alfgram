@@ -369,6 +369,7 @@ public final class AlfgramConfig {
     }
 
     public static boolean isDataSaver() { return current().dataSaver; }
+    public static boolean isDataSaverForAccount(int account) { return getState(account).dataSaver; }
     public static boolean toggleDataSaver() {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.dataSaver = !s.dataSaver; saveBool(acc, KEY_DATA_SAVER, s.dataSaver); return s.dataSaver; }
     }

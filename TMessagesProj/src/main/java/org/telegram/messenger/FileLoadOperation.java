@@ -862,8 +862,10 @@ public class FileLoadOperation {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
             // Alfgram Ultra Speed Boost: all 8 native download sockets (tgnet DOWNLOAD_CONNECTIONS_COUNT = 8, power of 2 for bitmask)
             // with 16 MB window for non-Premium and 24 MB window for Premium.
-            downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
-            int byteBudget = (premium ? 24 : 16) * 1024 * 1024;
+            // When Smart Data Saver is ON, cap live streams to a 4 MB window so swiping past videos doesn't waste data.
+            boolean saveStreamData = isStream && AlfgramConfig.isDataSaverForAccount(currentAccount);
+            downloadConnectionsCount = saveStreamData ? 4 : ConnectionsManager.DownloadConnectionsCount;
+            int byteBudget = (saveStreamData ? 4 : (premium ? 24 : 16)) * 1024 * 1024;
             currentMaxDownloadRequests = Math.max(4, byteBudget / currentDownloadChunkSize);
         }
     }

@@ -364,7 +364,8 @@ public class DownloadController extends BaseController implements NotificationCe
                 lowPreset.preloadStories = false;
                 mediumPreset.set(res.medium);
                 highPreset.set(res.high);
-                if (AlfgramConfig.isDataSaver()) {
+                boolean dataSaver = AlfgramConfig.isDataSaverForAccount(currentAccount);
+                if (dataSaver) {
                     lowPreset.preloadVideo = false;
                     lowPreset.preloadMusic = false;
                     lowPreset.lessCallData = true;
@@ -375,6 +376,7 @@ public class DownloadController extends BaseController implements NotificationCe
                     highPreset.preloadStories = false;
                     highPreset.preloadVideo = false;
                     highPreset.preloadMusic = false;
+                    highPreset.lessCallData = true;
                 }
                 for (int a = 0; a < 3; a++) {
                     Preset preset;
@@ -392,6 +394,12 @@ public class DownloadController extends BaseController implements NotificationCe
                         preset.set(res.medium);
                     } else if (preset.equals(highPreset)) {
                         preset.set(res.high);
+                    }
+                    if (dataSaver) {
+                        preset.preloadStories = false;
+                        preset.preloadVideo = false;
+                        preset.preloadMusic = false;
+                        preset.lessCallData = true;
                     }
                 }
 
@@ -780,7 +788,7 @@ public class DownloadController extends BaseController implements NotificationCe
         } else {
             size = MessageObject.getMessageSize(msg);
         }
-        if (!AlfgramConfig.isDataSaver() && isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
+        if (!AlfgramConfig.isDataSaverForAccount(currentAccount) && isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
             return (mask & type) != 0 ? 2 : 0;
         } else {
             return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || (mask & type) != 0) ? 1 : 0;
@@ -863,7 +871,7 @@ public class DownloadController extends BaseController implements NotificationCe
             maxSize = preset.sizes[typeToIndex(type)];
         }
         final long size = overrideSize;
-        if (!AlfgramConfig.isDataSaver() && isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
+        if (!AlfgramConfig.isDataSaverForAccount(currentAccount) && isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
             return (mask & type) != 0 ? 2 : 0;
         } else {
             return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || (mask & type) != 0) ? 1 : 0;
@@ -944,7 +952,7 @@ public class DownloadController extends BaseController implements NotificationCe
             maxSize = preset.sizes[typeToIndex(type)];
         }
         long size = MessageObject.getMessageSize(message);
-        if (!AlfgramConfig.isDataSaver() && isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
+        if (!AlfgramConfig.isDataSaverForAccount(currentAccount) && isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
             return (mask & type) != 0 ? 2 : 0;
         } else {
             return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || (mask & type) != 0) ? 1 : 0;
@@ -1026,7 +1034,7 @@ public class DownloadController extends BaseController implements NotificationCe
             maxSize = preset.sizes[typeToIndex(type)];
         }
         long size = MessageObject.getMediaSize(media);
-        if (!AlfgramConfig.isDataSaver() && isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
+        if (!AlfgramConfig.isDataSaverForAccount(currentAccount) && isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
             return (mask & type) != 0 ? 2 : 0;
         } else {
             return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || (mask & type) != 0) ? 1 : 0;
@@ -1034,7 +1042,7 @@ public class DownloadController extends BaseController implements NotificationCe
     }
 
     protected boolean canDownloadNextTrack() {
-        if (AlfgramConfig.isDataSaver()) {
+        if (AlfgramConfig.isDataSaverForAccount(currentAccount)) {
             return false;
         }
         int networkType = ApplicationLoader.getAutodownloadNetworkType();
@@ -1783,7 +1791,7 @@ public class DownloadController extends BaseController implements NotificationCe
             }
             preset = getCurrentMobilePreset();
         }
-        if (AlfgramConfig.isDataSaver()) {
+        if (AlfgramConfig.isDataSaverForAccount(currentAccount)) {
             return false;
         }
         return preset.preloadStories;
