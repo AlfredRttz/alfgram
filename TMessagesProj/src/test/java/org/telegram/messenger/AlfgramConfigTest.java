@@ -62,7 +62,19 @@ public class AlfgramConfigTest {
 
     @Test
     public void testSendReadOnActionBypass() {
-        AlfgramConfig.toggleGhostMode();
+        // Independent sub-option works even without toggling master Ghost Mode
+        assertFalse(AlfgramConfig.isGhostMode());
+        assertFalse(AlfgramConfig.shouldBlockStoryRead());
+        assertTrue(AlfgramConfig.toggleGhostDontReadStories());
+        assertTrue(AlfgramConfig.shouldBlockStoryRead());
+        assertFalse(AlfgramConfig.shouldBlockRead());
+        assertFalse(AlfgramConfig.shouldBlockTyping());
+        assertTrue(AlfgramConfig.isGhostMode());
+
+        // Master toggle turns all OFF when any sub-option is ON, then all ON
+        assertFalse(AlfgramConfig.toggleGhostMode());
+        assertFalse(AlfgramConfig.shouldBlockStoryRead());
+        assertTrue(AlfgramConfig.toggleGhostMode());
         assertTrue(AlfgramConfig.shouldBlockRead());
         assertTrue(AlfgramConfig.shouldBlockStoryRead());
         assertTrue(AlfgramConfig.shouldBlockTyping());

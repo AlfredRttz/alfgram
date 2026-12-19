@@ -114,7 +114,7 @@ public final class AlfgramStrings {
         return pick("Ghost Mode", "حالت روح (Ghost Mode)", "وضع الشبح", "Режим призрака", "Hayalet Modu", "Modo fantasma", "Geistermodus", "Mode fantôme");
     }
     public static String ghostModeSub() {
-        return pick("Master switch for granular Ghost options below", "کلید اصلی برای گزینه‌های جزئی حالت روح در پایین", "المفتاح الرئيسي لخيارات وضع الشبح أدناه", "Главный переключатель настроек призрака ниже", "Aşağıdaki hayalet seçenekleri için ana anahtar", "Interruptor principal para las opciones fantasma", "Hauptschalter für die Geister-Optionen unten", "Interrupteur principal pour les options fantôme");
+        return pick("Quick toggle all Ghost options ON/OFF (each works independently)", "کلید سریع روشن/خاموش کردن همه گزینه‌ها (هر گزینه مستقل هم کار می‌کنه)", "تبديل سريع لجميع خيارات وضع الشبح (كل خيار يعمل بشكل مستقل)", "Быстро вкл/выкл все опции призрака (каждая работает отдельно)", "Tüm hayalet seçeneklerini aç/kapat (her biri bağımsız çalışır)", "Activar/desactivar todas las opciones fantasma", "Alle Geister-Optionen schnell umschalten", "Tout activer/désactiver (chaque option fonctionne seule)");
     }
 
     public static String ghostDontReadTitle() {
