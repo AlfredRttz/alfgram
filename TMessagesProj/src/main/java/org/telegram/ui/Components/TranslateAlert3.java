@@ -416,7 +416,7 @@ public class TranslateAlert3 extends BottomSheetWithRecyclerListView {
 
                 adapter.update(true);
             });
-        } else if (org.telegram.messenger.AlfgramConfig.isFreeTranslator() && !UserConfig.getInstance(currentAccount).isPremium() && fromText != null && fromText.text != null) {
+        } else if (org.telegram.messenger.AlfgramConfig.isFreeTranslatorForAccount(currentAccount) && !UserConfig.getInstance(currentAccount).isPremium() && fromText != null && !TextUtils.isEmpty(fromText.text)) {
             TranslateAlert2.alternativeTranslate(fromText.text, null, to_lang, (resText, rateLimit) -> AndroidUtilities.runOnUIThread(() -> {
                 button.setLoading(false);
                 if (resText == null) {
