@@ -3640,7 +3640,7 @@ public class MessagesController extends BaseController implements NotificationCe
 //            maxFolderPinnedDialogsCount = config.pinned_infolder_count_max;
             maxMessageLength = config.message_length_max;
             maxCaptionLength = config.caption_length_max;
-            preloadFeaturedStickers = config.preload_featured_stickers;
+            preloadFeaturedStickers = !AlfgramConfig.isDataSaverForAccount(currentAccount) && config.preload_featured_stickers;
             if (config.gif_search_username != null) {
                 gifSearchBot = config.gif_search_username;
             }
@@ -11960,7 +11960,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     reloadDialogsReadValue(dialogsToReload, 0);
                 }
                 loadUnreadDialogs();
-                if (dialogsRes.dialogs != null) {
+                if (dialogsRes.dialogs != null && !AlfgramConfig.isDataSaverForAccount(currentAccount)) {
                     for (int i = 0; i < dialogsRes.dialogs.size(); i++) {
                         final long dialogId = dialogsRes.dialogs.get(i).id;
                         if (isForum(dialogId) || isMonoForumWithManageRights(dialogId)) {
