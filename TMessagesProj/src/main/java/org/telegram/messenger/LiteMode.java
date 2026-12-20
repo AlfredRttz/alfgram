@@ -59,14 +59,13 @@ public class LiteMode {
         FLAG_CHAT_FORUM_TWOCOLUMN
     );
     public static int PRESET_HIGH = (
-        FLAG_CHAT_FORUM_TWOCOLUMN |
-        FLAG_CHAT_SPOILER
+        FLAG_CHAT_FORUM_TWOCOLUMN
     );
     public static int PRESET_POWER_SAVER = 0;
 
-    private static int BATTERY_LOW = 40;
-    private static int BATTERY_MEDIUM = 35;
-    private static int BATTERY_HIGH = 30;
+    private static int BATTERY_LOW = 50;
+    private static int BATTERY_MEDIUM = 45;
+    private static int BATTERY_HIGH = 40;
 
     private static int powerSaverLevel;
     private static boolean lastPowerSaverApplied;
