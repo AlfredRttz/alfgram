@@ -249,6 +249,9 @@ public final class AlfgramStrings {
     public static String freeTranslatorSub() {
         return pick("Translate messages & chats for free without Premium", "ترجمه رایگان پیام‌ها و کل چت بدون نیاز به پرمیوم", "ترجمة الرسائل والمحادثات مجاناً بدون بريميوم", "Переводите сообщения и чаты бесплатно без Premium", "Premium olmadan mesajları ve sohbetleri ücretsiz çevir", "Traduce mensajes y chats gratis sin Premium", "Nachrichten & Chats kostenlos ohne Premium übersetzen", "Traduire messages et chats gratuitement sans Premium");
     }
+    public static String translateDraftTitle() {
+        return pick("Translate Draft", "ترجمه متن قبل ارسال", "ترجمة النص قبل الإرسال", "Перевести текст", "Metni Çevir", "Traducir borrador", "Text übersetzen", "Traduire le texte");
+    }
 
     public static String forwardNoQuoteTitle() {
         return pick("Forward No-Quote", "فوروارد بدون نام فرستنده", "إعادة توجيه بدون اقتباس", "Пересылка без автора", "Alıntısız İlet", "Reenviar sin cita", "Ohne Zitat weiterleiten", "Transférer sans citation");

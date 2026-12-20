@@ -7718,6 +7718,17 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             });
         }
+        final CharSequence draftForTranslate = messageEditText != null ? messageEditText.getText() : null;
+        if (org.telegram.messenger.AlfgramConfig.isFreeTranslatorForAccount(currentAccount) && !TextUtils.isEmpty(draftForTranslate)) {
+            final String textToTranslate = draftForTranslate.toString();
+            options.add(R.drawable.msg_translate, org.telegram.messenger.AlfgramStrings.translateDraftTitle(), () -> {
+                if (messageSendPreview != null) {
+                    messageSendPreview.dismiss(true);
+                    messageSendPreview = null;
+                }
+                showAlfgramTranslateDraftDialog(textToTranslate);
+            });
+        }
         options.setupSelectors();
         if (sendWhenOnlineButton != null) {
             TLRPC.User user = parentFragment == null ? null : parentFragment.getCurrentUser();
@@ -7736,6 +7747,36 @@ public class ChatActivityEnterView extends FrameLayout implements
         } catch (Exception ignore) {}
 
         return false;
+    }
+
+    private void showAlfgramTranslateDraftDialog(String text) {
+        if (getContext() == null || TextUtils.isEmpty(text)) {
+            return;
+        }
+        final String[] labels = {"English", "فارسی", "Русский", "العربية", "Türkçe", "Deutsch", "Français", "Español"};
+        final String[] codes = {"en", "fa", "ru", "ar", "tr", "de", "fr", "es"};
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext(), resourcesProvider);
+        builder.setTitle(org.telegram.messenger.AlfgramStrings.translateDraftTitle());
+        builder.setItems(labels, (dialog, which) -> {
+            final String lang = codes[which];
+            TranslateAlert2.alternativeTranslate(text, null, lang, (result, rateLimit) -> {
+                if (result != null && !result.isEmpty() && messageEditText != null) {
+                    messageEditText.setText(result);
+                    messageEditText.setSelection(result.length());
+                } else {
+                    NotificationCenter.getGlobalInstance().postNotificationName(
+                        NotificationCenter.showBulletin,
+                        Bulletin.TYPE_ERROR,
+                        getString(rateLimit ? R.string.TranslationFailedAlert1 : R.string.TranslationFailedAlert2)
+                    );
+                }
+            });
+        });
+        if (parentFragment != null) {
+            parentFragment.showDialog(builder.create());
+        } else {
+            builder.show();
+        }
     }
 
     private void createBotCommandsMenuContainer() {
