@@ -754,7 +754,8 @@ public class ReactionsEffectOverlay {
         if (cell == null || visibleReaction == null || baseFragment == null || baseFragment.getParentActivity() == null) {
             return;
         }
-        boolean animationEnabled = MessagesController.getGlobalMainSettings().getBoolean("view_animations", true);
+        boolean animationEnabled = MessagesController.getGlobalMainSettings().getBoolean("view_animations", true)
+                && LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS);
         if (!animationEnabled) {
             return;
         }

@@ -665,14 +665,14 @@ public class Bulletin {
                             if (Math.abs(translationX) > layout.getWidth() / 3f) {
                                 final float tx = Math.signum(translationX) * layout.getWidth();
                                 final boolean needAlphaAnimation = (translationX < 0f && needLeftAlphaAnimation) || (translationX > 0f && needRightAlphaAnimation);
-                                layout.animate().translationX(tx).alpha(needAlphaAnimation ? 0f : 1f).setDuration(200).setInterpolator(AndroidUtilities.accelerateInterpolator).withEndAction(() -> {
+                                layout.animate().translationX(tx).alpha(needAlphaAnimation ? 0f : 1f).setDuration(120).setInterpolator(AndroidUtilities.accelerateInterpolator).withEndAction(() -> {
                                     if (layout.getTranslationX() == tx) {
                                         onHide();
                                     }
                                 }).start();
                                 hidden = true;
                             } else {
-                                layout.animate().translationX(0).alpha(1f).setDuration(200).start();
+                                layout.animate().translationX(0).alpha(1f).setDuration(120).start();
                             }
                         }
                         if (!hidden && actionMasked == MotionEvent.ACTION_UP && layout.isPressed() && layout.onClickListener != null && !scrolling) {
@@ -1168,7 +1168,7 @@ public class Bulletin {
             @Override
             public void animateExit(@NonNull Layout layout, @Nullable Runnable startAction, @Nullable Runnable endAction, @Nullable Consumer<Float> onUpdate, int bottomOffset) {
                 final ObjectAnimator animator = ObjectAnimator.ofFloat(layout, IN_OUT_OFFSET_Y2, layout.getHeight());
-                animator.setDuration(175);
+                animator.setDuration(110);
                 animator.setInterpolator(Easings.easeInQuad);
                 if (startAction != null || endAction != null) {
                     animator.addListener(new AnimatorListenerAdapter() {
@@ -1939,7 +1939,7 @@ public class Bulletin {
             if (reactionsContainerLayout.getReactionsWindow() != null) {
                 reactionsContainerLayout.dismissWindow();
                 if (reactionsContainerLayout.getReactionsWindow().containerView != null) {
-                    reactionsContainerLayout.getReactionsWindow().containerView.animate().alpha(0).setDuration(180).start();
+                    reactionsContainerLayout.getReactionsWindow().containerView.animate().alpha(0).setDuration(100).start();
                 }
             }
         }

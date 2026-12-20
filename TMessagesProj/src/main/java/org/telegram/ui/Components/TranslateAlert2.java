@@ -23,6 +23,7 @@ import android.text.TextUtils;
 import android.text.style.ClickableSpan;
 import android.text.style.URLSpan;
 import android.util.Log;
+import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -382,7 +383,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             req.to_lang = normalizeLanguage(lang);
             reqId = ConnectionsManager.getInstance(currentAccount).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> {
                 reqId = null;
-                if (err != null && ("TRANSLATIONS_DISABLED_ALT".equalsIgnoreCase(err.text) || org.telegram.messenger.AlfgramConfig.isFreeTranslator())) {
+                if (err != null && ("TRANSLATIONS_DISABLED_ALT".equalsIgnoreCase(err.text) || org.telegram.messenger.AlfgramConfig.isFreeTranslatorForAccount(currentAccount))) {
                     translateAlt();
                 } else if (res != null) {
                     firstTranslation = false;
@@ -404,7 +405,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             return;
         }
 
-        if (org.telegram.messenger.AlfgramConfig.isFreeTranslator() && !org.telegram.messenger.UserConfig.getInstance(currentAccount).isPremium()) {
+        if (org.telegram.messenger.AlfgramConfig.isFreeTranslatorForAccount(currentAccount) && !org.telegram.messenger.UserConfig.getInstance(currentAccount).isPremium()) {
             translateAlt();
             return;
         }
@@ -426,7 +427,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {
             AndroidUtilities.runOnUIThread(() -> {
                 reqId = null;
-                if (err != null && ("TRANSLATIONS_DISABLED_ALT".equalsIgnoreCase(err.text) || org.telegram.messenger.AlfgramConfig.isFreeTranslator())) {
+                if (err != null && ("TRANSLATIONS_DISABLED_ALT".equalsIgnoreCase(err.text) || org.telegram.messenger.AlfgramConfig.isFreeTranslatorForAccount(currentAccount))) {
                     translateAlt();
                 } else if (res instanceof TLRPC.TL_messages_translateResult &&
                     !((TLRPC.TL_messages_translateResult) res).result.isEmpty() &&
@@ -548,6 +549,37 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         return ex;
     }
 
+    private static final int ALT_TRANSLATE_CHUNK_CHARS = 1500;
+    private static final int ALT_TRANSLATE_CONNECT_TIMEOUT_MS = 6000;
+    private static final int ALT_TRANSLATE_READ_TIMEOUT_MS = 8000;
+    private static final LruCache<String, String> ALT_TRANSLATE_CACHE = new LruCache<>(128);
+
+    private static ArrayList<String> cutPlainText(String text, int maxChars) {
+        ArrayList<String> result = new ArrayList<>();
+        int len = text.length();
+        int start = 0;
+        while (start < len) {
+            int end = Math.min(start + maxChars, len);
+            if (end < len) {
+                int split = text.lastIndexOf('\n', end - 1);
+                if (split < start) {
+                    split = text.lastIndexOf(' ', end - 1);
+                }
+                if (split >= start) {
+                    end = split + 1;
+                } else if (Character.isHighSurrogate(text.charAt(end - 1))) {
+                    end--;
+                }
+            }
+            if (end <= start) {
+                end = Math.min(start + maxChars, len);
+            }
+            result.add(text.substring(start, end));
+            start = end;
+        }
+        return result;
+    }
+
     public static void alternativeTranslate(String text, String fromLng, String toLng, Utilities.Callback2<String, Boolean> done) {
         if (done == null) return;
         if (TextUtils.isEmpty(text)) {
@@ -556,73 +588,173 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         }
         final String effectiveFrom = (TextUtils.isEmpty(fromLng) || "und".equalsIgnoreCase(fromLng)) ? "auto" : fromLng;
         final String effectiveTo = TextUtils.isEmpty(toLng) ? "en" : normalizeLanguage(toLng);
-        final String etext = Uri.encode(text);
-        if (etext.length() > 5000) {
-            ArrayList<String> parts = cut(etext, 5000);
-            ArrayList<String> results = new ArrayList<>();
-            for (int i = 0; i < parts.size(); ++i) {
-                results.add(null);
-            }
-
-            final boolean[] fullyDone = new boolean[1];
-            for (int i = 0; i < parts.size(); ++i) {
-                final int index = i;
-                alternativeTranslateInternal(parts.get(i), effectiveFrom, effectiveTo, (res, rateLimit) -> {
-                    if (fullyDone[0]) return;
-                    if (res != null) {
-                        results.set(index, res);
-                        boolean allDone = true;
-                        for (int j = 0; j < results.size(); ++j) {
-                            if (results.get(j) == null) {
-                                allDone = false;
-                                break;
-                            }
-                        }
-                        if (allDone) {
-                            fullyDone[0] = true;
-                            done.run(TextUtils.join("", results), false);
-                        }
-                    } else {
-                        fullyDone[0] = true;
-                        done.run(null, rateLimit);
-                    }
-                });
-            }
-        } else {
-            alternativeTranslateInternal(etext, effectiveFrom, effectiveTo, done);
+        final String cacheKey = effectiveFrom + "|" + effectiveTo + "|" + text;
+        final String cached;
+        synchronized (ALT_TRANSLATE_CACHE) {
+            cached = ALT_TRANSLATE_CACHE.get(cacheKey);
         }
-    }
-    private static void alternativeTranslateInternal(String text, String fromLng, String toLng, Utilities.Callback2<String, Boolean> done) {
-        if (done == null) return;
+        if (cached != null) {
+            AndroidUtilities.runOnUIThread(() -> done.run(cached, false));
+            return;
+        }
+        final ArrayList<String> parts = text.length() > ALT_TRANSLATE_CHUNK_CHARS ? cutPlainText(text, ALT_TRANSLATE_CHUNK_CHARS) : null;
         ALT_TRANSLATE_EXECUTOR.execute(() -> {
-            String uri;
-            HttpURLConnection connection = null;
-            int statusCode = 0;
+            StringBuilder combined = parts != null ? new StringBuilder(text.length()) : null;
+            boolean sawRateLimit = false;
             try {
-                uri = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
-                    + Uri.encode(fromLng) + "&tl=" + Uri.encode(toLng)
-                    + "&dt=t&ie=UTF-8&oe=UTF-8&q=" + text;
-                connection = (HttpURLConnection) new URI(uri).toURL().openConnection();
-                connection.setConnectTimeout(10000);
-                connection.setReadTimeout(12000);
-                connection.setRequestMethod("GET");
-                connection.setRequestProperty("User-Agent", userAgents[(int) Math.round(Math.random() * (userAgents.length - 1))]);
-                statusCode = connection.getResponseCode();
+                if (parts != null) {
+                    for (int i = 0; i < parts.size(); ++i) {
+                        String part = parts.get(i);
+                        boolean[] rl = new boolean[1];
+                        String translated = translateChunkWithFallback(part, effectiveFrom, effectiveTo, rl);
+                        if (translated == null) {
+                            sawRateLimit = rl[0];
+                            final boolean finalRl = sawRateLimit;
+                            AndroidUtilities.runOnUIThread(() -> done.run(null, finalRl));
+                            return;
+                        }
+                        combined.append(translated);
+                    }
+                    final String finalResult = combined.toString();
+                    synchronized (ALT_TRANSLATE_CACHE) {
+                        ALT_TRANSLATE_CACHE.put(cacheKey, finalResult);
+                    }
+                    AndroidUtilities.runOnUIThread(() -> done.run(finalResult, false));
+                } else {
+                    boolean[] rl = new boolean[1];
+                    String translated = translateChunkWithFallback(text, effectiveFrom, effectiveTo, rl);
+                    if (translated == null) {
+                        sawRateLimit = rl[0];
+                        final boolean finalRl = sawRateLimit;
+                        AndroidUtilities.runOnUIThread(() -> done.run(null, finalRl));
+                        return;
+                    }
+                    synchronized (ALT_TRANSLATE_CACHE) {
+                        ALT_TRANSLATE_CACHE.put(cacheKey, translated);
+                    }
+                    final String finalResult = translated;
+                    AndroidUtilities.runOnUIThread(() -> done.run(finalResult, false));
+                }
+            } catch (Exception e) {
+                Log.e("translate", "failed to translate: " + e.getMessage());
+                final boolean finalRl = sawRateLimit;
+                AndroidUtilities.runOnUIThread(() -> done.run(null, finalRl));
+            }
+        });
+    }
 
-                StringBuilder textBuilder = new StringBuilder();
-                try (Reader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), Charsets.UTF_8))) {
-                    char[] buf = new char[2048];
-                    int n;
-                    while ((n = reader.read(buf)) != -1) {
-                        textBuilder.append(buf, 0, n);
+    private static String translateChunkWithFallback(String text, String fromLng, String toLng, boolean[] rateLimitOut) {
+        if (TextUtils.isEmpty(text)) {
+            return "";
+        }
+        String encodedText;
+        try {
+            encodedText = java.net.URLEncoder.encode(text, "UTF-8");
+        } catch (Exception e) {
+            encodedText = Uri.encode(text);
+        }
+        String encFrom = Uri.encode(fromLng);
+        String encTo = Uri.encode(toLng);
+        String ua = userAgents[(int) (Math.random() * userAgents.length)];
+
+        // 1. Primary: POST translate.googleapis.com (no URL length limit for Persian/Arabic)
+        String res = executeTranslateRequest(
+            "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + encFrom + "&tl=" + encTo + "&dt=t&ie=UTF-8&oe=UTF-8",
+            "q=" + encodedText, ua, false, rateLimitOut
+        );
+        if (res != null) {
+            return restoreLeadingNewline(text, res);
+        }
+
+        // 2. Fallback: POST clients5.google.com dict-chrome-ex endpoint
+        res = executeTranslateRequest(
+            "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=" + encFrom + "&tl=" + encTo,
+            "q=" + encodedText, ua, true, rateLimitOut
+        );
+        if (res != null) {
+            return restoreLeadingNewline(text, res);
+        }
+
+        // 3. Fallback for short texts: GET translate.googleapis.com dict-chrome-ex
+        if (encodedText.length() <= 1800) {
+            res = executeTranslateRequest(
+                "https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl=" + encFrom + "&tl=" + encTo + "&dt=t&ie=UTF-8&oe=UTF-8&q=" + encodedText,
+                null, ua, false, rateLimitOut
+            );
+            if (res != null) {
+                return restoreLeadingNewline(text, res);
+            }
+        }
+        return null;
+    }
+
+    private static String restoreLeadingNewline(String original, String translated) {
+        if (original.length() > 0 && original.charAt(0) == '\n' && (translated.length() == 0 || translated.charAt(0) != '\n')) {
+            return "\n" + translated;
+        }
+        return translated;
+    }
+
+    private static String executeTranslateRequest(String urlStr, String postBody, String userAgent, boolean clients5Format, boolean[] rateLimitOut) {
+        HttpURLConnection connection = null;
+        int statusCode = 0;
+        try {
+            connection = (HttpURLConnection) new java.net.URL(urlStr).openConnection();
+            connection.setConnectTimeout(ALT_TRANSLATE_CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(ALT_TRANSLATE_READ_TIMEOUT_MS);
+            connection.setRequestProperty("User-Agent", userAgent);
+            connection.setRequestProperty("Accept", "application/json,text/plain,*/*");
+            if (postBody != null) {
+                byte[] bodyBytes = postBody.getBytes(Charsets.UTF_8);
+                connection.setRequestMethod("POST");
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+                connection.setFixedLengthStreamingMode(bodyBytes.length);
+                try (java.io.OutputStream os = connection.getOutputStream()) {
+                    os.write(bodyBytes);
+                }
+            } else {
+                connection.setRequestMethod("GET");
+            }
+            statusCode = connection.getResponseCode();
+            if (statusCode == 429 && rateLimitOut != null) {
+                rateLimitOut[0] = true;
+                return null;
+            }
+            if (statusCode < 200 || statusCode >= 300) {
+                Log.e("translate", "http " + statusCode + " from " + urlStr);
+                return null;
+            }
+
+            StringBuilder textBuilder = new StringBuilder();
+            try (Reader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), Charsets.UTF_8))) {
+                char[] buf = new char[2048];
+                int n;
+                while ((n = reader.read(buf)) != -1) {
+                    textBuilder.append(buf, 0, n);
+                }
+            }
+            String jsonString = textBuilder.toString().trim();
+            if (jsonString.isEmpty()) {
+                return null;
+            }
+
+            JSONArray array = new JSONArray(new JSONTokener(jsonString));
+            StringBuilder resultBuilder = new StringBuilder();
+            if (clients5Format) {
+                if (array.length() > 0) {
+                    Object first = array.opt(0);
+                    if (first instanceof String) {
+                        resultBuilder.append((String) first);
+                    } else if (first instanceof JSONArray) {
+                        resultBuilder.append(((JSONArray) first).optString(0, ""));
                     }
                 }
-                String jsonString = textBuilder.toString();
-
-                JSONTokener tokener = new JSONTokener(jsonString);
-                JSONArray array = new JSONArray(tokener);
-                JSONArray array1 = array.getJSONArray(0);
-                StringBuilder resultBuilder = new StringBuilder();
+            } else {
+                JSONArray array1 = array.optJSONArray(0);
+                if (array1 == null) {
+                    return null;
+                }
                 for (int i = 0; i < array1.length(); ++i) {
                     JSONArray seg = array1.optJSONArray(i);
                     if (seg == null) continue;
@@ -631,25 +763,23 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                         resultBuilder.append(blockText);
                     }
                 }
-                String result = resultBuilder.toString();
-                if (text.length() > 0 && text.charAt(0) == '\n') {
-                    result = "\n" + result;
-                }
-                final String finalResult = result;
-                AndroidUtilities.runOnUIThread(() -> done.run(finalResult, false));
-            } catch (Exception e) {
-                final boolean rateLimit = statusCode == 429;
-                Log.e("translate", "failed to translate a text " + statusCode + " " + e.getMessage());
-                AndroidUtilities.runOnUIThread(() -> done.run(null, rateLimit));
-            } finally {
-                if (connection != null) {
-                    try {
-                        connection.disconnect();
-                    } catch (Throwable ignore) {
-                    }
+            }
+            String result = resultBuilder.toString();
+            return result.isEmpty() ? null : result;
+        } catch (Exception e) {
+            if (statusCode == 429 && rateLimitOut != null) {
+                rateLimitOut[0] = true;
+            }
+            Log.e("translate", "failed to translate a text " + statusCode + " " + e.getMessage());
+            return null;
+        } finally {
+            if (connection != null) {
+                try {
+                    connection.disconnect();
+                } catch (Throwable ignore) {
                 }
             }
-        });
+        }
     }
 
 //    private ArrayList<Runnable> cancelTrackingDownloads = new ArrayList<>();

@@ -1256,7 +1256,11 @@ public class TranslateController extends BaseController {
                     for (int i = 0; i < ids.size(); ++i) {
                         final int id = ids.get(i);
                         final Utilities.Callback4<Boolean, Integer, TLRPC.TL_textWithEntities, String> _callback = callbacks.get(i);
-                        final String _text = texts.get(i).text;
+                        final TLRPC.TL_textWithEntities src = texts.get(i);
+                        if (src == null || TextUtils.isEmpty(src.text)) {
+                            continue;
+                        }
+                        final String _text = src.text;
                         TranslateAlert2.alternativeTranslate(_text, null, toLanguage, (result, rateLimit) -> AndroidUtilities.runOnUIThread(() -> {
                             if (result != null) {
                                 final TLRPC.TL_textWithEntities resultWithEntities = new TLRPC.TL_textWithEntities();
@@ -1303,7 +1307,11 @@ public class TranslateController extends BaseController {
                         for (int i = 0; i < ids.size(); ++i) {
                             final int id = ids.get(i);
                             final Utilities.Callback4<Boolean, Integer, TLRPC.TL_textWithEntities, String> _callback = callbacks.get(i);
-                            final String _text = texts.get(i).text;
+                            final TLRPC.TL_textWithEntities src = texts.get(i);
+                            if (src == null || TextUtils.isEmpty(src.text)) {
+                                continue;
+                            }
+                            final String _text = src.text;
                             TranslateAlert2.alternativeTranslate(_text, null, toLanguage, (result, rateLimit) -> AndroidUtilities.runOnUIThread(() -> {
                                 if (result != null) {
                                     final TLRPC.TL_textWithEntities resultWithEntities = new TLRPC.TL_textWithEntities();
