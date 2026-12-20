@@ -2191,14 +2191,14 @@ public class ImageLoader {
                 }
             }
         };
-        wallpaperMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : cacheSize / 4) {
+        wallpaperMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : cacheSize / 6) {
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {
                 return sizeOfBitmapDrawable(value);
             }
         };
 
-        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : 512 * 512 * 4 * 4) {
+        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : 512 * 512 * 4 * 2) {
 
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {
@@ -2848,6 +2848,7 @@ public class ImageLoader {
     public void clearMemory() {
         smallImagesMemCache.evictAll();
         memCache.evictAll();
+        wallpaperMemCache.evictAll();
         lottieMemCache.evictAll();
     }
 

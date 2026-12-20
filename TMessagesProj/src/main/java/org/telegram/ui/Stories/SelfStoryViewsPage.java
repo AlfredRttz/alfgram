@@ -30,6 +30,7 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.AlfgramConfig;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ContactsController;
@@ -1186,6 +1187,8 @@ public class SelfStoryViewsPage extends FrameLayout implements Theme.Colorable, 
         ArrayList<TL_stories.StoryReaction> reactions = new ArrayList<>();
         boolean isExpiredViews;
         boolean showReactionOnly;
+        boolean showingCachedViews;
+        boolean cachedViewsLoadAttempted;
         boolean initial;
         boolean hasNext = true;
         String offset;
@@ -1232,7 +1235,58 @@ public class SelfStoryViewsPage extends FrameLayout implements Theme.Colorable, 
         }
 
         public void loadNext() {
-            if (loading || !hasNext || isExpiredViews) {
+            if (!isChannel && (isExpiredViews || showReactionOnly) && !cachedViewsLoadAttempted
+                    && dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
+                cachedViewsLoadAttempted = true;
+                final boolean wasExpiredOnly = isExpiredViews;
+                if (wasExpiredOnly) {
+                    loading = true;
+                }
+                AlfgramConfig.loadStoryViewsAsync(currentAccount, storyItem.id, cached -> AndroidUtilities.runOnUIThread(() -> {
+                    if (wasExpiredOnly) {
+                        loading = false;
+                    }
+                    if (cached != null && !cached.isEmpty()) {
+                        HashSet<Long> seenIds = new HashSet<>();
+                        if (!originalViews.isEmpty()) {
+                            for (int i = 0; i < originalViews.size(); i++) {
+                                seenIds.add(originalViews.get(i).user_id);
+                            }
+                        } else {
+                            for (int i = 0; i < views.size(); i++) {
+                                TL_stories.StoryView existing = views.get(i);
+                                if (existing != null && seenIds.add(existing.user_id)) {
+                                    originalViews.add(existing);
+                                }
+                            }
+                        }
+                        for (int i = 0; i < cached.size(); i++) {
+                            TL_stories.StoryView cv = cached.get(i);
+                            if (cv != null && seenIds.add(cv.user_id)) {
+                                originalViews.add(cv);
+                            }
+                        }
+                        isExpiredViews = false;
+                        showReactionOnly = false;
+                        showingCachedViews = true;
+                        useLocalFilters = true;
+                        hasNext = false;
+                        if (totalCount < originalViews.size()) {
+                            totalCount = originalViews.size();
+                        }
+                        applyLocalFilter();
+                    } else if (wasExpiredOnly) {
+                        hasNext = false;
+                    }
+                    for (int i = 0; i < listeners.size(); i++) {
+                        listeners.get(i).onDataRecieved(this);
+                    }
+                }));
+                if (wasExpiredOnly) {
+                    return;
+                }
+            }
+            if (loading || !hasNext || isExpiredViews || showingCachedViews) {
                 return;
             }
             if (isChannel) {
@@ -1363,6 +1417,11 @@ public class SelfStoryViewsPage extends FrameLayout implements Theme.Colorable, 
                         } else {
                             views.addAll(res.views);
                         }
+                        if (!isChannel && !res.views.isEmpty()
+                                && TextUtils.isEmpty(req.q) && !req.just_contacts
+                                && dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
+                            AlfgramConfig.saveStoryViewsAsync(currentAccount, storyItem.id, res.views);
+                        }
 
                         if (!res.views.isEmpty()) {
                             hasNext = true;
@@ -1488,7 +1547,7 @@ public class SelfStoryViewsPage extends FrameLayout implements Theme.Colorable, 
                 return;
             }
             this.state.set(localState);
-            if (!isChannel && useLocalFilters) {
+            if (!isChannel && (useLocalFilters || showingCachedViews)) {
                 applyLocalFilter();
                 for (int i = 0; i < listeners.size(); i++) {
                     listeners.get(i).onDataRecieved(this);

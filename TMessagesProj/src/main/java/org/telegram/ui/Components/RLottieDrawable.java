@@ -54,7 +54,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.vkryl.core.reference.ReferenceList;
@@ -129,8 +131,24 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
 
     private static final AtomicInteger threadId = new AtomicInteger();
     private static final AtomicInteger threadId2 = new AtomicInteger();
-    private static final Executor loadFrameRunnableQueue = Executors.newFixedThreadPool(4, r -> new Thread(r, "Lottie-" + threadId.getAndIncrement()));
-    private static final Executor loadFrameRunnableQueueLimitFps = Executors.newFixedThreadPool(2, r -> new Thread(r, "LottieLow-" + threadId2.getAndIncrement()));
+    private static Executor createLottieExecutor(int maxThreads, String prefix, AtomicInteger counter) {
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
+                maxThreads, maxThreads,
+                30L, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(),
+                r -> {
+                    Thread t = new Thread(r, prefix + counter.getAndIncrement());
+                    t.setPriority(Thread.NORM_PRIORITY - 1);
+                    t.setDaemon(true);
+                    return t;
+                }
+        );
+        executor.allowCoreThreadTimeOut(true);
+        return executor;
+    }
+
+    private static final Executor loadFrameRunnableQueue = createLottieExecutor(2, "Lottie-", threadId);
+    private static final Executor loadFrameRunnableQueueLimitFps = createLottieExecutor(1, "LottieLow-", threadId2);
 
     public static volatile DispatchQueue lottieCacheGenerateQueue;
 

@@ -53,6 +53,7 @@ public final class AlfgramConfig {
 
     private static final int MAX_DELETED_TRACKED = 2000;
     private static final int MAX_EDIT_TRACKED = 1500;
+    private static final int MAX_CACHED_STORIES_PER_ACCOUNT = 150;
     private static final Object LOCK = new Object();
     private static final LinkedHashSet<Long> DELETED_KEYS = new LinkedHashSet<>();
     private static final LinkedHashMap<Long, String> MESSAGE_TEXT_CACHE = new LinkedHashMap<>();
@@ -998,6 +999,41 @@ public final class AlfgramConfig {
             return prev;
         }
         return null;
+    }
+
+    public static void saveStoryViewsAsync(int account, int storyId, List<org.telegram.tgnet.tl.TL_stories.StoryView> views) {
+        if (storyId <= 0 || views == null || views.isEmpty()) {
+            return;
+        }
+        final AlfgramHistoryDb db = AlfgramHistoryDb.get();
+        if (db == null) {
+            return;
+        }
+        final ArrayList<org.telegram.tgnet.tl.TL_stories.StoryView> snapshot = new ArrayList<>(views);
+        try {
+            Utilities.stageQueue.postRunnable(() -> db.saveStoryViews(account, storyId, snapshot, MAX_CACHED_STORIES_PER_ACCOUNT));
+        } catch (Throwable ignore) {
+        }
+    }
+
+    public static void loadStoryViewsAsync(int account, int storyId, Utilities.Callback<ArrayList<org.telegram.tgnet.tl.TL_stories.StoryView>> callback) {
+        if (callback == null) {
+            return;
+        }
+        final AlfgramHistoryDb db = AlfgramHistoryDb.get();
+        if (storyId <= 0 || db == null) {
+            callback.run(new ArrayList<>());
+            return;
+        }
+        try {
+            Utilities.stageQueue.postRunnable(() -> {
+                ArrayList<org.telegram.tgnet.tl.TL_stories.StoryView> result = new ArrayList<>();
+                db.loadStoryViews(account, storyId, result);
+                callback.run(result);
+            });
+        } catch (Throwable ignore) {
+            callback.run(new ArrayList<>());
+        }
     }
 
     static void setActiveAccountForTest(int account) {
