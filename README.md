@@ -20,6 +20,8 @@
 ### Privacy & Granular Ghost Mode
 - **Master Ghost Mode & Per-Action Controls:** Independently toggle *Don't Read Messages*, *Don't Read Stories*, *Don't Send Typing*, *Stay Offline*, and *Read on Send* (marks chat as read only when you reply), with full leak protection in groups and channels (blocks view increments, `readMessageContents`, mention/reaction reads, and emoji interaction typing).
 - **Per-Chat Independent Ghost Mode:** Enable or disable Ghost Mode for any individual chat directly from the chat menu, even when global Ghost Mode is OFF.
+- **Per-Account Independent Alfgram Settings:** All custom *Alfgram Settings* (Ghost Mode and per-chat overrides, Anti-Delete, Edit History, Save Restricted, Double-Tap, Smart Data Saver, Free Translator, etc.) are stored independently per account (only the Vazirmatn font is shared app-wide).
+- **Local Story Viewer Cache (SQLite):** Caches viewers of your own stories fetched while active (and within the 24h post-expiry window) so non-Premium accounts can still view the cached list after expiry (up to 150 recent stories per account).
 - **Per-Chat Auto-Delete My Sent Messages:** Automatically delete your own sent messages and GIFs in any chat after `1s`, `3s`, `5s`, `15s`, `30s`, or `60s`.
 - **Persistent Anti-Delete (SQLite):** Keeps messages deleted by others with a `deleted` badge, persisted across app restarts in a lightweight local SQLite database.
 - **Persistent Edit History (SQLite):** Preserves previous message text inside Telegram's native collapsible blockquote with proper RTL/LTR and multi-line alignment.
@@ -46,10 +48,11 @@
 | Area | Optimization |
 | :--- | :--- |
 | **APK & Installed Footprint** | Compact `~42 MB` `arm64-v8a` APK with `MinSizeRel` / `--strip-all` native builds, R8 Full Mode, compressed jniLibs/dex, and over 3,000 redundant drawables removed. |
-| **Download Speed Boost** | 4x non-Premium download budget (4–8 parallel sockets, 512 KB chunks for files >= 2 MB) while keeping 32 KB chunks for fast, reliable avatar and profile photo loading. |
-| **Post-Install Storage** | Default **300 MB** auto-cache cap, automatic media cleanup (1d channels/stories, 2d groups, 7d private chats), and Smart Data Saver to prevent multi-gigabyte cache growth. |
-| **Cold Start & RAM** | Lazy account initialization (inactive slots spawn no native threads), trimmed bitmap/Lottie caches, skipped eager widget sandbox and dictation ML prewarming, capped SQLite `cache_size` / `mmap_size` / WAL size, and automatic memory trimming in background. |
-| **Battery & CPU** | Capped `AnimatedFileDrawable` decoder pool with 15s idle thread timeout, faster background queue recycling, disabled story preloading and push telemetry, and reduced `BatteryManager` polling. |
+| **Download Speed Boost** | 8 native download sockets with 512 KB chunks scoped to files `>= 2 MB` (`8–12 MB` window, `16` big / `6` animation max requests) so galleries and avatars stay fast with 32 KB chunks and zero stalls. |
+| **Post-Install Storage** | Default **300 MB** auto-cache cap, automatic media cleanup (1d channels/stories, 2d groups, 7d private chats), indexed/throttled SQLite pruning, and Smart Data Saver. |
+| **Cold Start & RAM** | Lazy account initialization, tightened `ImageLoader` caches (`10/7 MB` main, `2 MB` Lottie, `cacheSize/6` wallpaper evicted on `clearMemory()`), losslessly minified `res/raw` Lottie JSONs (`~372 KB` saved), capped SQLite `cache_size` / `mmap_size` / WAL size, and automatic background memory trimming. |
+| **Battery & CPU** | Capped FFmpeg decoder pool (`min(2, max(1, cores/4))`) and `RLottieDrawable` daemon pools (`2`/`1` threads, `30s` idle timeout), spoiler particles off in `PRESET_HIGH`, earlier Power Saver (`50% / 45% / 40%`), and blocked eager featured-sticker & forum-topic preloading under Smart Data Saver. |
+| **Gallery & Media Reliability** | Fixed false red `!` badge on the Gallery tab on Android 13+ (no longer requires `CAMERA`) and added Android 14+ partial media access (`READ_MEDIA_VISUAL_USER_SELECTED`) support. |
 | **Reliable Uploads** | Proxy- and non-Premium-safe upload concurrency (2 connections / 2 MB window; 4 connections / 4 MB for Premium) to prevent `FLOOD_WAIT` and upload stalls. |
 
 ---
@@ -58,7 +61,7 @@
 
 1. Open the [**Releases**](https://github.com/AlfredRttz/alfgram/releases/latest) page.
 2. Download **`Alfgram-arm64-v8a.apk`**.
-3. Install on Android (Android 6.0+ / `arm64-v8a`).
+3. Install on Android (Android 7.0+ / `arm64-v8a`).
 4. Open **Settings -> Alfgram Settings** to configure all options.
 
 ---
@@ -68,7 +71,7 @@
 ```bash
 git clone --recursive https://github.com/AlfredRttz/alfgram.git
 cd alfgram
-./gradlew :TMessagesProj_App:assembleStandalone
+./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone -PABI_FILTER=arm64-v8a
 ```
 
 Automated builds run on **GitHub Actions** (`Build Alfgram APK`), executing unit tests (`:TMessagesProj:testDebugUnitTest`) and publishing signed `arm64-v8a` APKs directly to GitHub Releases.
