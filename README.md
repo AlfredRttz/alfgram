@@ -29,7 +29,7 @@
 - **Hide Phone Number & Confirm Before Call:** Mask your phone number in Settings and Profile and require confirmation before starting calls.
 
 ### Power Tools & Customization
-- **Free Message & Chat Translator:** Translate individual messages and entire chats without Telegram Premium.
+- **Free Message & Chat Translator + Translate Draft:** Translate received messages, entire chats, and your own draft text before sending (long-press the **Send** button in PMs, groups, or channels) without Telegram Premium — powered by a lightweight bounded thread pool with `sl=auto`, lean `dt=t` queries, and timeouts.
 - **16 Simultaneous Accounts:** Log in to up to **16 accounts** without Premium (supported in both Java and native `tgnet` C++).
 - **Smart Data Saver (ON by default):** Blocks hidden background story, video, and audio preloading and reduces call data consumption.
 - **Hide Sponsored Ads:** Blocks channel sponsored messages and in-video ads before network requests are sent.
