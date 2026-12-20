@@ -530,16 +530,32 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         return result;
     }
 
+    private static final java.util.concurrent.ThreadPoolExecutor ALT_TRANSLATE_EXECUTOR = createAltTranslateExecutor();
+
+    private static java.util.concurrent.ThreadPoolExecutor createAltTranslateExecutor() {
+        java.util.concurrent.ThreadPoolExecutor ex = new java.util.concurrent.ThreadPoolExecutor(
+            3, 3,
+            30L, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.LinkedBlockingQueue<>(),
+            r -> {
+                Thread t = new Thread(r, "AlfgramTranslate");
+                t.setPriority(Thread.NORM_PRIORITY - 1);
+                t.setDaemon(true);
+                return t;
+            }
+        );
+        ex.allowCoreThreadTimeOut(true);
+        return ex;
+    }
+
     public static void alternativeTranslate(String text, String fromLng, String toLng, Utilities.Callback2<String, Boolean> done) {
         if (done == null) return;
-        if (fromLng == null) {
-            LanguageDetector.detectLanguage(text, lng -> {
-                alternativeTranslate(text, lng, toLng, done);
-            }, e -> {
-                alternativeTranslate(text, "en", toLng, done);
-            });
+        if (TextUtils.isEmpty(text)) {
+            AndroidUtilities.runOnUIThread(() -> done.run("", false));
             return;
         }
+        final String effectiveFrom = (TextUtils.isEmpty(fromLng) || "und".equalsIgnoreCase(fromLng)) ? "auto" : fromLng;
+        final String effectiveTo = TextUtils.isEmpty(toLng) ? "en" : normalizeLanguage(toLng);
         final String etext = Uri.encode(text);
         if (etext.length() > 5000) {
             ArrayList<String> parts = cut(etext, 5000);
@@ -551,7 +567,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             final boolean[] fullyDone = new boolean[1];
             for (int i = 0; i < parts.size(); ++i) {
                 final int index = i;
-                alternativeTranslateInternal(parts.get(i), fromLng, toLng, (res, rateLimit) -> {
+                alternativeTranslateInternal(parts.get(i), effectiveFrom, effectiveTo, (res, rateLimit) -> {
                     if (fullyDone[0]) return;
                     if (res != null) {
                         results.set(index, res);
@@ -573,81 +589,67 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                 });
             }
         } else {
-            alternativeTranslateInternal(etext, fromLng, toLng, done);
+            alternativeTranslateInternal(etext, effectiveFrom, effectiveTo, done);
         }
     }
     private static void alternativeTranslateInternal(String text, String fromLng, String toLng, Utilities.Callback2<String, Boolean> done) {
         if (done == null) return;
-        new Thread() {
-            @Override
-            public void run() {
-                String uri;
-                HttpURLConnection connection = null;
-                try {
-                    uri = "https://translate.goo";
-                    uri += "gleapis.com/transl";
-                    uri += "ate_a";
-                    uri += "/singl";
-                    uri += "e?client=gtx&sl=" + Uri.encode(fromLng) + "&tl=" + Uri.encode(toLng) + "&dt=t" + "&ie=UTF-8&oe=UTF-8&otf=1&ssel=0&tsel=0&kc=7&dt=at&dt=bd&dt=ex&dt=ld&dt=md&dt=qca&dt=rw&dt=rm&dt=ss&q=";
-                    uri += text;
-                    connection = (HttpURLConnection) new URI(uri).toURL().openConnection();
-                    connection.setRequestMethod("GET");
-                    connection.setRequestProperty("User-Agent", userAgents[(int) Math.round(Math.random() * (userAgents.length - 1))]);
-                    connection.setRequestProperty("Content-Type", "application/json");
+        ALT_TRANSLATE_EXECUTOR.execute(() -> {
+            String uri;
+            HttpURLConnection connection = null;
+            int statusCode = 0;
+            try {
+                uri = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
+                    + Uri.encode(fromLng) + "&tl=" + Uri.encode(toLng)
+                    + "&dt=t&ie=UTF-8&oe=UTF-8&q=" + text;
+                connection = (HttpURLConnection) new URI(uri).toURL().openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(12000);
+                connection.setRequestMethod("GET");
+                connection.setRequestProperty("User-Agent", userAgents[(int) Math.round(Math.random() * (userAgents.length - 1))]);
+                statusCode = connection.getResponseCode();
 
-                    StringBuilder textBuilder = new StringBuilder();
-                    try (Reader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), Charsets.UTF_8))) {
-                        int c = 0;
-                        while ((c = reader.read()) != -1) {
-                            textBuilder.append((char) c);
-                        }
+                StringBuilder textBuilder = new StringBuilder();
+                try (Reader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), Charsets.UTF_8))) {
+                    char[] buf = new char[2048];
+                    int n;
+                    while ((n = reader.read(buf)) != -1) {
+                        textBuilder.append(buf, 0, n);
                     }
-                    String jsonString = textBuilder.toString();
+                }
+                String jsonString = textBuilder.toString();
 
-                    JSONTokener tokener = new JSONTokener(jsonString);
-                    JSONArray array = new JSONArray(tokener);
-                    JSONArray array1 = array.getJSONArray(0);
-                    String sourceLanguage = null;
-                    try {
-                        sourceLanguage = array.getString(2);
-                    } catch (Exception e2) {}
-                    if (sourceLanguage != null && sourceLanguage.contains("-")) {
-                        sourceLanguage = sourceLanguage.substring(0, sourceLanguage.indexOf("-"));
+                JSONTokener tokener = new JSONTokener(jsonString);
+                JSONArray array = new JSONArray(tokener);
+                JSONArray array1 = array.getJSONArray(0);
+                StringBuilder resultBuilder = new StringBuilder();
+                for (int i = 0; i < array1.length(); ++i) {
+                    JSONArray seg = array1.optJSONArray(i);
+                    if (seg == null) continue;
+                    String blockText = seg.optString(0, null);
+                    if (blockText != null && !"null".equals(blockText)) {
+                        resultBuilder.append(blockText);
                     }
-                    String result = "";
-                    for (int i = 0; i < array1.length(); ++i) {
-                        String blockText = array1.getJSONArray(i).getString(0);
-                        if (blockText != null && !blockText.equals("null"))
-                            result += /*(i > 0 ? "\n" : "") +*/ blockText;
-                    }
-                    if (text.length() > 0 && text.charAt(0) == '\n')
-                        result = "\n" + result;
-                    final String finalResult = result;
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (done != null)
-                            done.run(finalResult, false);
-                    });
-                } catch (Exception e) {
+                }
+                String result = resultBuilder.toString();
+                if (text.length() > 0 && text.charAt(0) == '\n') {
+                    result = "\n" + result;
+                }
+                final String finalResult = result;
+                AndroidUtilities.runOnUIThread(() -> done.run(finalResult, false));
+            } catch (Exception e) {
+                final boolean rateLimit = statusCode == 429;
+                Log.e("translate", "failed to translate a text " + statusCode + " " + e.getMessage());
+                AndroidUtilities.runOnUIThread(() -> done.run(null, rateLimit));
+            } finally {
+                if (connection != null) {
                     try {
-                        Log.e("translate", "failed to translate a text " + (connection != null ? connection.getResponseCode() : null) + " " + (connection != null ? connection.getResponseMessage() : null));
-                    } catch (IOException ioException) {
-                        ioException.printStackTrace();
-                    }
-                    e.printStackTrace();
-
-                    try {
-                        final boolean rateLimit = connection != null && connection.getResponseCode() == 429;
-                        AndroidUtilities.runOnUIThread(() -> {
-                            done.run(null, rateLimit);
-                        });
-                    } catch (Exception e2) {
-                        AndroidUtilities.runOnUIThread(() -> {
-                            done.run(null, false);
-                        });
+                        connection.disconnect();
+                    } catch (Throwable ignore) {
                     }
                 }
             }
-        }.start();
+        });
     }
 
 //    private ArrayList<Runnable> cancelTrackingDownloads = new ArrayList<>();
