@@ -8208,11 +8208,15 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
     }
 
 
-    private static boolean checkPhotoAndCameraPermission(Context context) {
+    private static boolean hasGalleryMediaPermission(Context context) {
         if (Build.VERSION.SDK_INT >= 33) {
-            return ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
-                && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
-                && ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+            boolean full = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED;
+            if (full) {
+                return true;
+            }
+            return Build.VERSION.SDK_INT >= 34
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED;
         } else if (Build.VERSION.SDK_INT >= 23) {
             return ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
         }
@@ -8220,15 +8224,12 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         return true;
     }
 
-    private static boolean checkPhotoAndDocumentsPermission(Context context) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            return ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
-                && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED;
-        } else if (Build.VERSION.SDK_INT >= 23) {
-            return ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
-        }
+    private static boolean checkPhotoAndCameraPermission(Context context) {
+        return hasGalleryMediaPermission(context);
+    }
 
-        return true;
+    private static boolean checkPhotoAndDocumentsPermission(Context context) {
+        return hasGalleryMediaPermission(context);
     }
 
 
