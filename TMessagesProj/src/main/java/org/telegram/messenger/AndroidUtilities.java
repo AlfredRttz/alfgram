@@ -225,6 +225,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -271,7 +272,13 @@ public class AndroidUtilities {
         return mediumTypeface;
     }
 
-    private static final Hashtable<String, Typeface> typefaceCache = new Hashtable<>();
+    private static final ConcurrentHashMap<String, Typeface> typefaceCache = new ConcurrentHashMap<>();
+    private static final Object typefaceLock = new Object();
+    private static volatile Typeface vazirmatnRegular;
+    private static volatile Typeface vazirmatnMedium;
+    private static volatile Typeface vazirmatnBold;
+    private static volatile Typeface vazirmatnRegularItalic;
+    private static volatile Typeface vazirmatnBoldItalic;
     public static float touchSlop;
     private static int prevOrientation = -10;
     private static int pendingUnlockOrientation = -10;
@@ -2519,50 +2526,44 @@ public class AndroidUtilities {
     }
 
     public static void clearTypefaceCache() {
-        synchronized (typefaceCache) {
+        synchronized (typefaceLock) {
             typefaceCache.clear();
             mediumTypeface = null;
+            vazirmatnRegular = null;
+            vazirmatnMedium = null;
+            vazirmatnBold = null;
+            vazirmatnRegularItalic = null;
+            vazirmatnBoldItalic = null;
         }
     }
 
-    public static Typeface getTypeface(String assetPath) {
-        boolean isItalic = assetPath != null && assetPath.contains("italic");
-        if (assetPath != null && AlfgramConfig.isCustomFont()
-                && !assetPath.contains("mono")
-                && !assetPath.contains("vazirmatn")
-                && (assetPath.contains("rmedium") || assetPath.contains("rregular") || assetPath.contains("rbold") || assetPath.contains("rextrabold") || assetPath.contains("ritalic"))) {
-            if (assetPath.contains("bold") || assetPath.contains("medium")) {
-                assetPath = "fonts/vazirmatn_bold.ttf";
-            } else {
-                assetPath = "fonts/vazirmatn_regular.ttf";
+    private static Typeface getVazirmatnTypeface(String assetPath, boolean isItalic) {
+        boolean isBold = "fonts/vazirmatn_bold.ttf".equals(assetPath);
+        boolean isMedium = "fonts/vazirmatn_medium.ttf".equals(assetPath);
+        if (isItalic) {
+            Typeface cached = isBold ? vazirmatnBoldItalic : vazirmatnRegularItalic;
+            if (cached != null) {
+                return cached;
+            }
+        } else {
+            Typeface cached = isBold ? vazirmatnBold : (isMedium ? vazirmatnMedium : vazirmatnRegular);
+            if (cached != null) {
+                return cached;
             }
         }
-        String cacheKey = (assetPath != null && isItalic && assetPath.contains("vazirmatn")) ? assetPath + "#italic" : assetPath;
-        synchronized (typefaceCache) {
-            if (!typefaceCache.containsKey(cacheKey)) {
+        synchronized (typefaceLock) {
+            Typeface base = isBold ? vazirmatnBold : (isMedium ? vazirmatnMedium : vazirmatnRegular);
+            if (base == null) {
                 try {
-                    Typeface t;
-                    if (assetPath.contains("vazirmatn")) {
-                        t = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), assetPath);
-                        if (isItalic) {
-                            t = Typeface.create(t, Typeface.ITALIC);
-                        }
-                    } else if (Build.VERSION.SDK_INT >= 26) {
-                        Typeface.Builder builder = new Typeface.Builder(ApplicationLoader.applicationContext.getAssets(), assetPath);
-                        if (assetPath.contains("rextrabold")) {
-                            builder.setWeight(800);
-                        }
-                        if (assetPath.contains("medium") || assetPath.contains("rbold")) {
-                            builder.setWeight(700);
-                        }
-                        if (assetPath.contains("italic")) {
-                            builder.setItalic(true);
-                        }
-                        t = builder.build();
+                    base = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), assetPath);
+                    if (isBold) {
+                        vazirmatnBold = base;
+                    } else if (isMedium) {
+                        vazirmatnMedium = base;
                     } else {
-                        t = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), assetPath);
+                        vazirmatnRegular = base;
                     }
-                    typefaceCache.put(cacheKey, t);
+                    typefaceCache.put(assetPath, base);
                 } catch (Exception e) {
                     if (BuildVars.LOGS_ENABLED) {
                         FileLog.e("Could not get typeface '" + assetPath + "' because " + e.getMessage());
@@ -2570,7 +2571,93 @@ public class AndroidUtilities {
                     return null;
                 }
             }
-            return typefaceCache.get(cacheKey);
+            if (!isItalic) {
+                return base;
+            }
+            Typeface italic = isBold ? vazirmatnBoldItalic : vazirmatnRegularItalic;
+            if (italic == null) {
+                italic = Typeface.create(base, Typeface.ITALIC);
+                if (isBold) {
+                    vazirmatnBoldItalic = italic;
+                } else {
+                    vazirmatnRegularItalic = italic;
+                }
+                typefaceCache.put(assetPath + "#italic", italic);
+            }
+            return italic;
+        }
+    }
+
+    public static Typeface getTypeface(String assetPath) {
+        if (assetPath == null) {
+            return null;
+        }
+        // Fast lock-free path for direct Vazirmatn requests
+        if ("fonts/vazirmatn_medium.ttf".equals(assetPath)) {
+            return vazirmatnMedium != null ? vazirmatnMedium : getVazirmatnTypeface(assetPath, false);
+        }
+        if ("fonts/vazirmatn_bold.ttf".equals(assetPath)) {
+            return vazirmatnBold != null ? vazirmatnBold : getVazirmatnTypeface(assetPath, false);
+        }
+        if ("fonts/vazirmatn_regular.ttf".equals(assetPath)) {
+            return vazirmatnRegular != null ? vazirmatnRegular : getVazirmatnTypeface(assetPath, false);
+        }
+        boolean isItalic = assetPath.contains("italic");
+        if (AlfgramConfig.isCustomFont()
+                && !assetPath.contains("mono")
+                && !assetPath.contains("vazirmatn")
+                && (TYPEFACE_ROBOTO_MEDIUM.equals(assetPath)
+                || TYPEFACE_ROBOTO_REGULAR.equals(assetPath)
+                || TYPEFACE_ROBOTO_EXTRA_BOLD.equals(assetPath)
+                || TYPEFACE_ROBOTO_ITALIC.equals(assetPath)
+                || TYPEFACE_ROBOTO_MEDIUM_ITALIC.equals(assetPath)
+                || assetPath.contains("rmedium") || assetPath.contains("rregular") || assetPath.contains("rbold") || assetPath.contains("rextrabold") || assetPath.contains("ritalic"))) {
+            if (assetPath.contains("bold") || assetPath.contains("medium")) {
+                assetPath = "fonts/vazirmatn_bold.ttf";
+            } else {
+                assetPath = "fonts/vazirmatn_regular.ttf";
+            }
+            return getVazirmatnTypeface(assetPath, isItalic);
+        }
+        if (assetPath.contains("vazirmatn")) {
+            return getVazirmatnTypeface(assetPath, isItalic);
+        }
+        Typeface cached = typefaceCache.get(assetPath);
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (typefaceLock) {
+            cached = typefaceCache.get(assetPath);
+            if (cached != null) {
+                return cached;
+            }
+            try {
+                Typeface t;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    Typeface.Builder builder = new Typeface.Builder(ApplicationLoader.applicationContext.getAssets(), assetPath);
+                    if (assetPath.contains("rextrabold")) {
+                        builder.setWeight(800);
+                    }
+                    if (assetPath.contains("medium") || assetPath.contains("rbold")) {
+                        builder.setWeight(700);
+                    }
+                    if (isItalic) {
+                        builder.setItalic(true);
+                    }
+                    t = builder.build();
+                } else {
+                    t = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), assetPath);
+                }
+                if (t != null) {
+                    typefaceCache.put(assetPath, t);
+                }
+                return t;
+            } catch (Exception e) {
+                if (BuildVars.LOGS_ENABLED) {
+                    FileLog.e("Could not get typeface '" + assetPath + "' because " + e.getMessage());
+                }
+                return null;
+            }
         }
     }
 

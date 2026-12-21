@@ -2138,14 +2138,14 @@ public class ImageLoader {
         int memoryClass = ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass();
         int maxSize;
         if (canForce8888 = memoryClass >= 192) {
-            maxSize = 10;
+            maxSize = 18;
         } else {
-            maxSize = 7;
+            maxSize = 10;
         }
         int cacheSize = DEBUG_MODE ? 1 : Math.min(maxSize, memoryClass / 8) * 1024 * 1024;
 
-        int commonCacheSize =  DEBUG_MODE ? 1 : (int) (cacheSize * 0.8f);
-        int smallImagesCacheSize =   DEBUG_MODE ? 1 : (int) (cacheSize * 0.2f);
+        int commonCacheSize =  DEBUG_MODE ? 1 : (int) (cacheSize * 0.75f);
+        int smallImagesCacheSize =   DEBUG_MODE ? 1 : (int) (cacheSize * 0.25f);
 
         memCache = new LruCache<BitmapDrawable>(commonCacheSize) {
             @Override

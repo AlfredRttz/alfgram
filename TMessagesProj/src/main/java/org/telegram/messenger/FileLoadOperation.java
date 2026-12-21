@@ -168,12 +168,12 @@ public class FileLoadOperation {
     private int cdnChunkCheckSize = 1024 * 128;
     private int maxDownloadRequests = 4;
     private int maxDownloadRequestsBig = 16;
-    private int bigFileSizeFrom = 2 * 1024 * 1024;
+    private int bigFileSizeFrom = 4 * 1024 * 1024;
     private int maxCdnParts = (int) (FileLoader.DEFAULT_MAX_FILE_SIZE / downloadChunkSizeBig);
 
     //load small parts for stream
-    private int downloadChunkSizeAnimation = 1024 * 256;
-    private int maxDownloadRequestsAnimation = 8;
+    private int downloadChunkSizeAnimation = 1024 * 128;
+    private int maxDownloadRequestsAnimation = 4;
 
     private final static int preloadMaxBytes = 2 * 1024 * 1024;
 
@@ -300,12 +300,12 @@ public class FileLoadOperation {
 
     private void updateParams() {
         if (!forceSmallChunk) {
-            // Alfgram Ultra Speed Boost: max 512 KB chunks & high concurrency for big files (>= 2 MB),
+            // Alfgram: max 512 KB chunks for big files (>= 4 MB),
             // while keeping 32 KB / 4 requests for avatars & small files to avoid MTProto LIMIT_INVALID.
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 4;
             maxDownloadRequestsBig = 16;
-            maxDownloadRequestsAnimation = 6;
+            maxDownloadRequestsAnimation = 4;
         } else {
             downloadChunkSizeBig = 1024 * 128;
             maxDownloadRequests = 4;
@@ -856,19 +856,17 @@ public class FileLoadOperation {
     // Snapshot the policy for this operation, including its connection pool.
     // Streams use it too, like TDLib, which shares one downloader between streaming and downloads.
     private void updateDownloadByteBudget() {
-        // Only apply the ultra multi-socket byte budget to big files (>= 2 MB).
-        // Small files, photos, thumbnails & avatars stay on 32 KB / 4 requests so galleries and
-        // chat photo grids never flood Telegram servers with 512-request bursts.
+        // Only apply the multi-socket byte budget to big files (>= 4 MB).
+        // Small files, photos, thumbnails, video avatars & profile photos stay on safe defaults so
+        // Telegram servers and proxies never throttle or stall avatar downloads.
         useDownloadByteBudget = !MessagesController.getInstance(currentAccount).config.downloadImprovementKillswitch.get() &&
                 totalBytesCount >= bigFileSizeFrom && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
-            // Alfgram Ultra Speed Boost: all 8 native download sockets (tgnet DOWNLOAD_CONNECTIONS_COUNT = 8, power of 2 for bitmask)
-            // with 16 MB window for non-Premium and 24 MB window for Premium.
             // When Smart Data Saver is ON, cap live streams to a 4 MB window so swiping past videos doesn't waste data.
             boolean saveStreamData = isStream && AlfgramConfig.isDataSaverForAccount(currentAccount);
-            downloadConnectionsCount = saveStreamData ? 4 : ConnectionsManager.DownloadConnectionsCount;
-            int byteBudget = (saveStreamData ? 4 : (premium ? 12 : 8)) * 1024 * 1024;
+            downloadConnectionsCount = saveStreamData ? 4 : (premium ? ConnectionsManager.DownloadConnectionsCount : 4);
+            int byteBudget = (saveStreamData ? 4 : (premium ? 12 : 4)) * 1024 * 1024;
             currentMaxDownloadRequests = Math.max(4, Math.min(maxDownloadRequestsBig, byteBudget / currentDownloadChunkSize));
         } else {
             downloadConnectionsCount = 2;
@@ -2125,6 +2123,7 @@ public class FileLoadOperation {
                     forceSmallChunk = true;
                     currentDownloadChunkSize =  1024 * 32;
                     currentMaxDownloadRequests = 4;
+                    downloadConnectionsCount = 2;
                 }
                 startDownloadRequest(requestInfo.connectionType);
             } else if (error.text.contains("FILE_MIGRATE_")) {

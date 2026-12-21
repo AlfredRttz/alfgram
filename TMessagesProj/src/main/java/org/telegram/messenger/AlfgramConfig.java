@@ -788,7 +788,7 @@ public final class AlfgramConfig {
         synchronized (LOCK) { int acc = getActiveAccount(); AccountState s = getState(acc); s.hideAllChatsTab = !s.hideAllChatsTab; saveBool(acc, KEY_HIDE_ALL_CHATS_TAB, s.hideAllChatsTab); return s.hideAllChatsTab; }
     }
 
-    public static boolean isCustomFont() { ensureLoaded(); return customFont; }
+    public static boolean isCustomFont() { if (!globalFontLoaded) ensureLoaded(); return customFont; }
     public static boolean toggleCustomFont() {
         synchronized (LOCK) { ensureLoaded(); customFont = !customFont; saveBool(0, KEY_CUSTOM_FONT, customFont); return customFont; }
     }
