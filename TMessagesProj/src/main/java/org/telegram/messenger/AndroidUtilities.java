@@ -2607,9 +2607,7 @@ public class AndroidUtilities {
                 && !assetPath.contains("mono")
                 && !assetPath.contains("vazirmatn")
                 && (TYPEFACE_ROBOTO_MEDIUM.equals(assetPath)
-                || TYPEFACE_ROBOTO_REGULAR.equals(assetPath)
                 || TYPEFACE_ROBOTO_EXTRA_BOLD.equals(assetPath)
-                || TYPEFACE_ROBOTO_ITALIC.equals(assetPath)
                 || TYPEFACE_ROBOTO_MEDIUM_ITALIC.equals(assetPath)
                 || assetPath.contains("rmedium") || assetPath.contains("rregular") || assetPath.contains("rbold") || assetPath.contains("rextrabold") || assetPath.contains("ritalic"))) {
             if (assetPath.contains("bold") || assetPath.contains("medium")) {
