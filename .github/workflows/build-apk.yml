@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       abi_filter:
-        description: "Target CPU architecture (arm64-v8a is smallest & fastest for modern phones)"
+        description: "Target CPU architecture (both builds separate arm64-v8a and armeabi-v7a APKs)"
         required: true
-        default: "arm64-v8a"
+        default: "both"
         type: choice
         options:
+          - both
           - arm64-v8a
           - armeabi-v7a
           - all
@@ -18,6 +19,7 @@ on:
       - master
     paths-ignore:
       - "README.md"
+      - "README.fa.md"
 
 permissions:
   contents: write
@@ -27,9 +29,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      abis: ${{ steps.set-abis.outputs.abis }}
+      label: ${{ steps.set-abis.outputs.label }}
+    steps:
+      - id: set-abis
+        run: |
+          INPUT="${{ inputs.abi_filter || 'both' }}"
+          if [ "$INPUT" = "both" ]; then
+            echo 'abis=["arm64-v8a","armeabi-v7a"]' >> "$GITHUB_OUTPUT"
+            echo 'label=arm64-v8a & armeabi-v7a' >> "$GITHUB_OUTPUT"
+          else
+            echo "abis=[\"$INPUT\"]" >> "$GITHUB_OUTPUT"
+            echo "label=$INPUT" >> "$GITHUB_OUTPUT"
+          fi
+
   build-apk:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJson(needs.prepare.outputs.abis) }}
 
     steps:
       - name: Free runner disk space
@@ -56,8 +80,9 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          key: gradle-${{ runner.os }}-${{ matrix.abi }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
           restore-keys: |
+            gradle-${{ runner.os }}-${{ matrix.abi }}-
             gradle-${{ runner.os }}-
 
       - name: Install Android SDK, NDK 27.2.12479018 & CMake 3.22.1
@@ -98,6 +123,7 @@ jobs:
           fi
 
       - name: Run Unit Tests
+        if: matrix.abi == 'arm64-v8a' || inputs.abi_filter == 'armeabi-v7a' || inputs.abi_filter == 'all'
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
@@ -108,9 +134,9 @@ jobs:
             --stacktrace \
             -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g"
 
-      - name: Build Alfgram Standalone APK
+      - name: Build Alfgram Standalone APK (${{ matrix.abi }})
         env:
-          ABI_FILTER: ${{ inputs.abi_filter || 'arm64-v8a' }}
+          ABI_FILTER: ${{ matrix.abi }}
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
@@ -127,7 +153,7 @@ jobs:
       - name: Rename and inspect output APK
         id: apk
         env:
-          ABI_FILTER: ${{ inputs.abi_filter || 'arm64-v8a' }}
+          ABI_FILTER: ${{ matrix.abi }}
         run: |
           APK_PATH=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Built APK: $APK_PATH"
@@ -139,17 +165,29 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Alfgram-${{ inputs.abi_filter || 'arm64-v8a' }}
+          name: Alfgram-${{ matrix.abi }}
           path: ${{ steps.apk.outputs.file }}
           retention-days: 30
 
-      - name: Publish direct APK to GitHub Releases
+  publish-release:
+    needs: [prepare, build-apk]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built APKs
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Inspect release files
+        run: ls -lh artifacts/
+
+      - name: Publish direct APKs to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
-          APK_FILE: ${{ steps.apk.outputs.file }}
-          ABI_FILTER: ${{ inputs.abi_filter || 'arm64-v8a' }}
+          LABEL: ${{ needs.prepare.outputs.label }}
         run: |
           TAG="alfgram-b${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "$APK_FILE" \
-            --title "Alfgram (${ABI_FILTER}) - Build #${GITHUB_RUN_NUMBER}" \
-            --notes "Alfgram optimized Android build (${ABI_FILTER}): ads removed, gallery thumbnail fix for Android 10-16, download Speed Boost, ultra-lean battery/CPU defaults."
+          gh release create "$TAG" artifacts/Alfgram-*.apk \
+            --title "Alfgram (${LABEL}) - Build #${GITHUB_RUN_NUMBER}" \
+            --notes "Alfgram optimized Android builds (${LABEL}): ads removed, gallery thumbnail fix for Android 10-16, download Speed Boost, translator fallback/cache fixes, avatar/font caching optimizations, and ultra-lean battery/CPU defaults."

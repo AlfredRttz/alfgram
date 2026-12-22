@@ -10,7 +10,7 @@
 
 [![Build Alfgram APK](https://github.com/AlfredRttz/alfgram/actions/workflows/build-apk.yml/badge.svg)](https://github.com/AlfredRttz/alfgram/actions/workflows/build-apk.yml)
 [![Latest Release](https://img.shields.io/github/v/release/AlfredRttz/alfgram?label=Download%20APK&color=2481CC&style=flat)](https://github.com/AlfredRttz/alfgram/releases/latest)
-[![Platform](https://img.shields.io/badge/Android-arm64--v8a-3DDC84?logo=android&logoColor=white)](https://github.com/AlfredRttz/alfgram/releases/latest)
+[![Platform](https://img.shields.io/badge/Android-arm64--v8a%20%7C%20armeabi--v7a-3DDC84?logo=android&logoColor=white)](https://github.com/AlfredRttz/alfgram/releases/latest)
 [![License](https://img.shields.io/badge/License-GPLv2-blue.svg)](LICENSE)
 
 [English README](README.md)
@@ -33,7 +33,7 @@
 - **مخفی کردن شماره تلفن و تایید قبل از تماس:** مخفی‌سازی شماره در تنظیمات و پروفایل، و نمایش دیالوگ تایید پیش از شروع تماس.
 
 ### ابزارهای حرفه‌ای و شخصی‌سازی
-- **مترجم رایگان پیام و چت + ترجمه قبل از ارسال:** ترجمه پیام‌های دریافتی، کل چت و حتی متن نوشته‌شده قبل از ارسال (نگه‌داشتن دکمه **ارسال / Send** در پیوی، گروه و کانال) بدون نیاز به پرمیوم — با استخر محدود ۳ ترد، `sl=auto`، کوئری سبک `dt=t` و timeout.
+- **مترجم رایگان پیام و چت + ترجمه قبل از ارسال:** ترجمه پیام‌های دریافتی، کل چت و حتی متن نوشته‌شده قبل از ارسال (نگه‌داشتن دکمه **ارسال / Send** در پیوی، گروه و کانال) بدون نیاز به پرمیوم — با استخر محدود ترد، `sl=auto`، کوئری سبک `dt=t` به‌صورت POST، fallback چند اندپوینت، کش LRU، تنظیم مستقل هر اکانت و timeout.
 - **پشتیبانی هم‌زمان از چندین اکانت:** امکان ورود به چند اکانت (پشتیبانی تا ۱۶ اسلات در Java و `tgnet` بومی C++) با نمایش همیشگی نام/لوگوی **آلفگرام** هنگام سوییچ بین اکانت‌ها.
 - **صرفه‌جویی هوشمند اینترنت (Smart Data Saver — روشن به‌صورت پیش‌فرض):** جلوگیری از پیش‌دانلود پنهانی استوری، ویدیو و آهنگ در پس‌زمینه و کاهش مصرف دیتا در تماس‌ها.
 - **حذف تبلیغات کانال‌ها و ویدیوها:** مسدودسازی پیام‌های اسپانسری و تبلیغات ویدیویی پیش از ارسال درخواست شبکه.
@@ -54,9 +54,9 @@
 | **حجم APK و نصب** | خروجی فشرده `arm64-v8a` (حدود `42 MB`) با کامپایل `MinSizeRel` / `--strip-all`، فعال بودن R8، فشرده‌سازی `jniLibs`/`dex`، امضای **v2/v3** و حذف بیش از ۳۰۰۰ فایل اضافی و پرمیشن‌های حساس بلااستفاده. |
 | **افزایش سرعت دانلود** | ۸ سوکت بومی دانلود با چانک `512 KB` فقط برای فایل‌های `>= 2 MB` (پنجره `8–12 MB`، حداکثر `16` درخواست فایل بزرگ / `6` انیمیشن) و حفظ چانک `32 KB` برای لود سریع گالری و آواتارها. |
 | **مدیریت فضای ذخیره‌سازی** | سقف کش خودکار پیش‌فرض **300 MB**، پاک‌سازی زمان‌بندی‌شده (۱ روز کانال/استوری، ۲ روز گروه، ۷ روز پیوی)، ایندکس و throttle پاک‌سازی SQLite و ذخیره هوشمند دیتا. |
-| **سرعت اجرا و مصرف رم** | راه‌اندازی تنبل اکانت‌ها، کوچک‌سازی کش‌های `ImageLoader` (`10/7 MB` اصلی، `2 MB` Lottie، آزادسازی `wallpaperMemCache` در `clearMemory()`)، فشرده‌سازی بدون افت JSONهای Lottie (`~372 KB`) و آزادسازی خودکار رم در پس‌زمینه. |
+| **سرعت اجرا و مصرف رم** | راه‌اندازی تنبل اکانت‌ها، کش بهینه فونت وزیرمتن، کوچک‌سازی کش‌های `ImageLoader` (`10/7 MB` اصلی، `2 MB` Lottie، آزادسازی `wallpaperMemCache` در `clearMemory()`)، فشرده‌سازی بدون افت JSONهای Lottie (`~372 KB`)، کوتاه‌تر شدن انیمیشن‌ها برای رابط روان‌تر و آزادسازی خودکار رم در پس‌زمینه. |
 | **باتری و CPU** | محدودسازی استخر دیکودر FFmpeg (`min(2, max(1, cores/4))`) و استخر daemon در `RLottieDrawable` (`2`/`1` ترد با تایم‌اوت `30s`)، حذف ذرات اسپویلر در `PRESET_HIGH`، آستانه بالاتر Power Saver (`50% / 45% / 40%`) و توقف preload استیکرهای ویژه و تاپیک‌های فروم. |
-| **گالری و دسترسی مدیا** | رفع باگ علامت قرمز `!` روی تب گالری در اندروید ۱۳+ (عدم اجبار به مجوز `CAMERA`) و پشتیبانی از دسترسی انتخابی مدیا در اندروید ۱۴+ (`READ_MEDIA_VISUAL_USER_SELECTED`). |
+| **گالری و دسترسی مدیا** | رفع گیرکردن لود آواتار و پروفایل، رفع باگ علامت قرمز `!` روی تب گالری در اندروید ۱۳+ (عدم اجبار به مجوز `CAMERA`) و پشتیبانی از دسترسی انتخابی مدیا در اندروید ۱۴+ (`READ_MEDIA_VISUAL_USER_SELECTED`). |
 | **آپلود پایدار** | هم‌زمانی امن برای پروکسی و حساب‌های غیرپریمیوم (۲ اتصال / پنجره `2 MB`؛ ۴ اتصال / `4 MB` برای پریمیوم) جهت جلوگیری از `FLOOD_WAIT`. |
 
 ---
@@ -64,8 +64,10 @@
 ## دانلود و نصب
 
 1. به صفحه [**Releases**](https://github.com/AlfredRttz/alfgram/releases/latest) بروید.
-2. فایل **`Alfgram-arm64-v8a.apk`** را دانلود کنید.
-3. روی اندروید (**Android 7.0+** / معماری `arm64-v8a`) نصب کنید.
+2. فایل APK مناسب گوشی خود را دانلود کنید:
+   - **`Alfgram-arm64-v8a.apk`** — برای گوشی‌های ۶۴ بیتی جدید (پیشنهادی).
+   - **`Alfgram-armeabi-v7a.apk`** — برای گوشی‌های ۳۲ بیتی قدیمی‌تر.
+3. روی اندروید (**Android 7.0+**) نصب کنید.
 4. برای مدیریت تمام قابلیت‌ها وارد **تنظیمات ← تنظیمات آلفگرام** شوید.
 
 ---
@@ -75,10 +77,13 @@
 ```bash
 git clone --recursive https://github.com/AlfredRttz/alfgram.git
 cd alfgram
+# نسخه ۶۴ بیتی (گوشی‌های جدید)
 ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone -PABI_FILTER=arm64-v8a
+# نسخه ۳۲ بیتی (گوشی‌های قدیمی‌تر)
+./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone -PABI_FILTER=armeabi-v7a
 ```
 
-بیلدهای خودکار روی **GitHub Actions** (`Build Alfgram APK`) همراه با کش Gradle و لغو خودکار بیلدهای قدیمی اجرا می‌شوند، تست‌های واحد (`:TMessagesProj:testDebugUnitTest`) را پاس می‌کنند و APK امضاشده `arm64-v8a` را مستقیماً در GitHub Releases منتشر می‌کنند.
+بیلدهای خودکار روی **GitHub Actions** (`Build Alfgram APK`) همراه با کش Gradle و لغو خودکار بیلدهای قدیمی اجرا می‌شوند، تست‌های واحد (`:TMessagesProj:testDebugUnitTest`) را پاس می‌کنند و هر دو APK امضاشده **`arm64-v8a`** و **`armeabi-v7a`** را مستقیماً در GitHub Releases منتشر می‌کنند.
 
 ---
 

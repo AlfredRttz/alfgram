@@ -8,7 +8,7 @@
 
 [![Build Alfgram APK](https://github.com/AlfredRttz/alfgram/actions/workflows/build-apk.yml/badge.svg)](https://github.com/AlfredRttz/alfgram/actions/workflows/build-apk.yml)
 [![Latest Release](https://img.shields.io/github/v/release/AlfredRttz/alfgram?label=Download%20APK&color=2481CC&style=flat)](https://github.com/AlfredRttz/alfgram/releases/latest)
-[![Platform](https://img.shields.io/badge/Android-arm64--v8a-3DDC84?logo=android&logoColor=white)](https://github.com/AlfredRttz/alfgram/releases/latest)
+[![Platform](https://img.shields.io/badge/Android-arm64--v8a%20%7C%20armeabi--v7a-3DDC84?logo=android&logoColor=white)](https://github.com/AlfredRttz/alfgram/releases/latest)
 [![License](https://img.shields.io/badge/License-GPLv2-blue.svg)](LICENSE)
 
 </div>
@@ -29,7 +29,7 @@
 - **Hide Phone Number & Confirm Before Call:** Mask your phone number in Settings and Profile and require confirmation before starting calls.
 
 ### Power Tools & Customization
-- **Free Message & Chat Translator + Translate Draft:** Translate received messages, entire chats, and your own draft text before sending (long-press the **Send** button in PMs, groups, or channels) without Telegram Premium — powered by a lightweight bounded thread pool with `sl=auto`, lean `dt=t` queries, and timeouts.
+- **Free Message & Chat Translator + Translate Draft:** Translate received messages, entire chats, and your own draft text before sending (long-press the **Send** button in PMs, groups, or channels) without Telegram Premium — powered by a lightweight bounded thread pool with `sl=auto`, lean `dt=t` POST queries, multi-endpoint fallback, LRU caching, per-account scoping, and timeouts.
 - **16 Simultaneous Accounts:** Log in to up to **16 accounts** without Premium (supported in both Java and native `tgnet` C++).
 - **Smart Data Saver (ON by default):** Blocks hidden background story, video, and audio preloading and reduces call data consumption.
 - **Hide Sponsored Ads:** Blocks channel sponsored messages and in-video ads before network requests are sent.
@@ -50,9 +50,9 @@
 | **APK & Installed Footprint** | Compact `~42 MB` `arm64-v8a` APK with `MinSizeRel` / `--strip-all` native builds, R8 Full Mode, compressed jniLibs/dex, and over 3,000 redundant drawables removed. |
 | **Download Speed Boost** | 8 native download sockets with 512 KB chunks scoped to files `>= 2 MB` (`8–12 MB` window, `16` big / `6` animation max requests) so galleries and avatars stay fast with 32 KB chunks and zero stalls. |
 | **Post-Install Storage** | Default **300 MB** auto-cache cap, automatic media cleanup (1d channels/stories, 2d groups, 7d private chats), indexed/throttled SQLite pruning, and Smart Data Saver. |
-| **Cold Start & RAM** | Lazy account initialization, tightened `ImageLoader` caches (`10/7 MB` main, `2 MB` Lottie, `cacheSize/6` wallpaper evicted on `clearMemory()`), losslessly minified `res/raw` Lottie JSONs (`~372 KB` saved), capped SQLite `cache_size` / `mmap_size` / WAL size, and automatic background memory trimming. |
+| **Cold Start & RAM** | Lazy account initialization, optimized Vazirmatn font caching, tightened `ImageLoader` caches (`10/7 MB` main, `2 MB` Lottie, `cacheSize/6` wallpaper evicted on `clearMemory()`), losslessly minified `res/raw` Lottie JSONs (`~372 KB` saved), capped SQLite `cache_size` / `mmap_size` / WAL size, trimmed UI animations, and automatic background memory trimming. |
 | **Battery & CPU** | Capped FFmpeg decoder pool (`min(2, max(1, cores/4))`) and `RLottieDrawable` daemon pools (`2`/`1` threads, `30s` idle timeout), spoiler particles off in `PRESET_HIGH`, earlier Power Saver (`50% / 45% / 40%`), and blocked eager featured-sticker & forum-topic preloading under Smart Data Saver. |
-| **Gallery & Media Reliability** | Fixed false red `!` badge on the Gallery tab on Android 13+ (no longer requires `CAMERA`) and added Android 14+ partial media access (`READ_MEDIA_VISUAL_USER_SELECTED`) support. |
+| **Gallery & Media Reliability** | Fixed avatar/profile loading stalls, fixed false red `!` badge on the Gallery tab on Android 13+ (no longer requires `CAMERA`), and added Android 14+ partial media access (`READ_MEDIA_VISUAL_USER_SELECTED`) support. |
 | **Reliable Uploads** | Proxy- and non-Premium-safe upload concurrency (2 connections / 2 MB window; 4 connections / 4 MB for Premium) to prevent `FLOOD_WAIT` and upload stalls. |
 
 ---
@@ -60,8 +60,10 @@
 ## Download & Install
 
 1. Open the [**Releases**](https://github.com/AlfredRttz/alfgram/releases/latest) page.
-2. Download **`Alfgram-arm64-v8a.apk`**.
-3. Install on Android (Android 7.0+ / `arm64-v8a`).
+2. Download the APK for your device:
+   - **`Alfgram-arm64-v8a.apk`** — for modern 64-bit Android phones (recommended).
+   - **`Alfgram-armeabi-v7a.apk`** — for older 32-bit Android devices.
+3. Install on Android (Android 7.0+).
 4. Open **Settings -> Alfgram Settings** to configure all options.
 
 ---
@@ -71,10 +73,13 @@
 ```bash
 git clone --recursive https://github.com/AlfredRttz/alfgram.git
 cd alfgram
+# 64-bit (modern phones)
 ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone -PABI_FILTER=arm64-v8a
+# 32-bit (older devices)
+./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone -PABI_FILTER=armeabi-v7a
 ```
 
-Automated builds run on **GitHub Actions** (`Build Alfgram APK`), executing unit tests (`:TMessagesProj:testDebugUnitTest`) and publishing signed `arm64-v8a` APKs directly to GitHub Releases.
+Automated builds run on **GitHub Actions** (`Build Alfgram APK`), executing unit tests (`:TMessagesProj:testDebugUnitTest`) and publishing signed **`arm64-v8a`** and **`armeabi-v7a`** APKs directly to GitHub Releases.
 
 ---
 
