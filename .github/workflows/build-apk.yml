@@ -189,5 +189,6 @@ jobs:
         run: |
           TAG="alfgram-b${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" artifacts/Alfgram-*.apk \
+            --repo "$GITHUB_REPOSITORY" \
             --title "Alfgram" \
             --notes "Alfgram optimized Android builds (${LABEL}): ads removed, gallery thumbnail fix for Android 10-16, download Speed Boost, translator fallback/cache fixes, avatar/font caching optimizations, and ultra-lean battery/CPU defaults."
