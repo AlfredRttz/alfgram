@@ -39,8 +39,8 @@ jobs:
         run: |
           INPUT="${{ inputs.abi_filter || 'both' }}"
           if [ "$INPUT" = "both" ]; then
-            echo 'abis=["arm64-v8a","armeabi-v7a"]' >> "$GITHUB_OUTPUT"
-            echo 'label=arm64-v8a & armeabi-v7a' >> "$GITHUB_OUTPUT"
+            echo 'abis=["arm64-v8a","armeabi-v7a","all"]' >> "$GITHUB_OUTPUT"
+            echo 'label=arm64-v8a, armeabi-v7a & universal' >> "$GITHUB_OUTPUT"
           else
             echo "abis=[\"$INPUT\"]" >> "$GITHUB_OUTPUT"
             echo "label=$INPUT" >> "$GITHUB_OUTPUT"
@@ -158,7 +158,11 @@ jobs:
           APK_PATH=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Built APK: $APK_PATH"
           ls -lh "$APK_PATH"
-          OUT_NAME="Alfgram-${ABI_FILTER}.apk"
+          if [ "$ABI_FILTER" = "all" ]; then
+            OUT_NAME="Alfgram-universal.apk"
+          else
+            OUT_NAME="Alfgram-${ABI_FILTER}.apk"
+          fi
           cp "$APK_PATH" "$OUT_NAME"
           echo "file=$OUT_NAME" >> "$GITHUB_OUTPUT"
 
