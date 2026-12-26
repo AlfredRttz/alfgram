@@ -563,6 +563,9 @@ public class RestrictedLanguagesSelectActivity extends BaseFragment implements N
                 invalidateRestrictedLanguages();
 
                 for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
+                    if (!UserConfig.isAccountActivatedFast(i)) {
+                        continue;
+                    }
                     final int account = i;
                     try {
                         MessagesController.getInstance(account).getTranslateController().checkRestrictedLanguagesUpdate();

@@ -167,6 +167,9 @@ public class PopupNotificationActivity extends Activity implements NotificationC
 
         AndroidUtilities.fillStatusBarHeight(this, false);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
+                continue;
+            }
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.appDidLogout);
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.updateInterfaces);
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.messagePlayingProgressDidChanged);
@@ -1590,6 +1593,9 @@ public class PopupNotificationActivity extends Activity implements NotificationC
             popupMessages.clear();
         }
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
+                continue;
+            }
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.appDidLogout);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.updateInterfaces);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingProgressDidChanged);

@@ -434,7 +434,7 @@ public final class WidgetSandboxSession {
      */
     public static boolean disabledByConfig() {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated() && AppGlobalConfig.getInstance(a).widgetsDisabled.get()) {
+            if (UserConfig.isAccountActivatedFast(a) && AppGlobalConfig.getInstance(a).widgetsDisabled.get()) {
                 return true;
             }
         }

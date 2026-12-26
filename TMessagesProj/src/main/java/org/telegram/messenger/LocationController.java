@@ -779,7 +779,7 @@ public class LocationController extends BaseController implements NotificationCe
     // would stay in UI without updates and expiration checks; restart the service once the app is visible
     public static void onAppResumed() {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (!UserConfig.getInstance(a).isClientActivated()) {
+            if (!UserConfig.isAccountActivatedFast(a)) {
                 continue;
             }
             final LocationController controller = getInstance(a);
@@ -971,7 +971,7 @@ public class LocationController extends BaseController implements NotificationCe
     public static int getLocationsCount() {
         int count = 0;
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (!UserConfig.getInstance(a).isClientActivated()) {
+            if (!UserConfig.isAccountActivatedFast(a)) {
                 continue;
             }
             count += LocationController.getInstance(a).sharingLocationsUI.size();

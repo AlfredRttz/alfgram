@@ -19,6 +19,7 @@ import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -85,6 +86,67 @@ public class UserConfig extends BaseController {
     LongSparseArray<SaveToGallerySettingsHelper.DialogException> groupsSaveGalleryExceptions;
 
 
+    private static volatile boolean[] existingConfigSlots;
+
+    private static boolean[] getExistingConfigSlots() {
+        boolean[] slots = existingConfigSlots;
+        if (slots == null) {
+            synchronized (UserConfig.class) {
+                slots = existingConfigSlots;
+                if (slots == null) {
+                    slots = new boolean[MAX_ACCOUNT_COUNT];
+                    slots[0] = true;
+                    try {
+                        File prefsDir = new File(ApplicationLoader.applicationContext.getApplicationInfo().dataDir, "shared_prefs");
+                        String[] names = prefsDir.list();
+                        if (names != null) {
+                            for (String name : names) {
+                                if (name.startsWith("userconfig") && name.endsWith(".xml") && !name.startsWith("userconfing")) {
+                                    String idxStr = name.substring("userconfig".length(), name.length() - 4);
+                                    int idx = Utilities.parseInt(idxStr);
+                                    if (idx > 0 && idx < MAX_ACCOUNT_COUNT && idxStr.equals(String.valueOf(idx))) {
+                                        slots[idx] = true;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Throwable ignore) {
+                    }
+                    existingConfigSlots = slots;
+                }
+            }
+        }
+        return slots;
+    }
+
+    public static boolean hasConfigSlot(int num) {
+        if (num == 0) {
+            return true;
+        }
+        if (num < 0 || num >= MAX_ACCOUNT_COUNT) {
+            return false;
+        }
+        if (Instance[num] != null) {
+            return true;
+        }
+        return getExistingConfigSlots()[num];
+    }
+
+    public static boolean isAccountActivatedFast(int num) {
+        if (num < 0 || num >= MAX_ACCOUNT_COUNT) {
+            return false;
+        }
+        UserConfig cfg = Instance[num];
+        return cfg != null && cfg.isClientActivated();
+    }
+
+    private static void markConfigSlot(int num) {
+        boolean[] slots = existingConfigSlots;
+        if (slots != null && num >= 0 && num < MAX_ACCOUNT_COUNT) {
+            slots[num] = true;
+        }
+    }
+
     private static volatile UserConfig[] Instance = new UserConfig[UserConfig.MAX_ACCOUNT_COUNT];
     public static UserConfig getInstance(int num) {
         UserConfig localInstance = Instance[num];
@@ -102,7 +164,7 @@ public class UserConfig extends BaseController {
     public static int getActivatedAccountsCount() {
         int count = 0;
         for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
-            if (AccountInstance.getInstance(a).getUserConfig().isClientActivated()) {
+            if (isAccountActivatedFast(a)) {
                 count++;
             }
         }
@@ -115,7 +177,7 @@ public class UserConfig extends BaseController {
 
     public static boolean hasPremiumOnAccounts() {
         for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
-            if (AccountInstance.getInstance(a).getUserConfig().isClientActivated() && AccountInstance.getInstance(a).getUserConfig().getUserConfig().isPremium()) {
+            if (isAccountActivatedFast(a) && Instance[a].isPremium()) {
                 return true;
             }
         }
@@ -232,7 +294,7 @@ public class UserConfig extends BaseController {
     }
 
     public static boolean isValidAccount(int num) {
-         return num >= 0 && num < UserConfig.MAX_ACCOUNT_COUNT && getInstance(num).isClientActivated();
+         return num >= 0 && num < UserConfig.MAX_ACCOUNT_COUNT && isAccountActivatedFast(num);
     }
 
     public boolean isClientActivated() {
@@ -264,6 +326,7 @@ public class UserConfig extends BaseController {
             TLRPC.User oldUser = currentUser;
             currentUser = user;
             clientUserId = user.id;
+            markConfigSlot(currentAccount);
             checkPremiumSelf(oldUser, user);
         }
     }
@@ -294,6 +357,7 @@ public class UserConfig extends BaseController {
             if (configLoaded) {
                 return;
             }
+            markConfigSlot(currentAccount);
             SharedPreferences preferences = getPreferences();
             if (currentAccount == 0) {
                 selectedAccount = preferences.getInt("selectedAccount", 0);
@@ -498,7 +562,7 @@ public class UserConfig extends BaseController {
         resetSavedPassword();
         boolean hasActivated = false;
         for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
-            if (AccountInstance.getInstance(a).getUserConfig().isClientActivated()) {
+            if (isAccountActivatedFast(a)) {
                 hasActivated = true;
                 break;
             }
@@ -587,9 +651,8 @@ public class UserConfig extends BaseController {
     public static ArrayList<Long> getLoggedInAccountIds() {
         ArrayList<Long> ids = new ArrayList<>();
         for (int account = 0; account < UserConfig.MAX_ACCOUNT_COUNT; account++) {
-            UserConfig config = UserConfig.getInstance(account);
-            if (config.isClientActivated()) {
-                ids.add(config.getClientUserId());
+            if (isAccountActivatedFast(account)) {
+                ids.add(Instance[account].getClientUserId());
             }
         }
         return ids;
@@ -633,7 +696,7 @@ public class UserConfig extends BaseController {
     public static int getProductionAccount() {
         for (int i = -1; i < MAX_ACCOUNT_COUNT; ++i) {
             final int account = i < 0 ? selectedAccount : i;
-            if (getInstance(account).isClientActivated() && !ConnectionsManager.getInstance(account).isTestBackend())
+            if (isAccountActivatedFast(account) && !ConnectionsManager.getInstance(account).isTestBackend())
                 return account;
         }
         return selectedAccount;

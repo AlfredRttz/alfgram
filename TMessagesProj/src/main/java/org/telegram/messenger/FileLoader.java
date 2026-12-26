@@ -159,6 +159,16 @@ public class FileLoader extends BaseController {
     }
 
 
+    public interface FileLoaderDelegateProvider {
+        FileLoaderDelegate createDelegate(int account);
+    }
+
+    private static volatile FileLoaderDelegateProvider delegateProvider;
+
+    public static void setDelegateProvider(FileLoaderDelegateProvider provider) {
+        delegateProvider = provider;
+    }
+
     public interface FileLoaderDelegate {
         void fileUploadProgressChanged(FileUploadOperation operation, String location, long uploadedSize, long totalSize, boolean isEncrypted);
 
@@ -245,6 +255,10 @@ public class FileLoader extends BaseController {
 
     public FileLoader(int instance) {
         super(instance);
+        FileLoaderDelegateProvider provider = delegateProvider;
+        if (provider != null) {
+            delegate = provider.createDelegate(instance);
+        }
         filePathDatabase = new FilePathDatabase(instance);
         for (int i = 0; i < smallFilesQueue.length; i++)  {
             smallFilesQueue[i] = new FileLoaderPriorityQueue(instance, "smallFilesQueue dc" + (i + 1), FileLoaderPriorityQueue.TYPE_SMALL, fileLoaderQueue);

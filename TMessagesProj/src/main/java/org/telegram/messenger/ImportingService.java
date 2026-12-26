@@ -18,10 +18,15 @@ import androidx.core.app.NotificationManagerCompat;
 public class ImportingService extends Service implements NotificationCenter.NotificationCenterDelegate {
 
     private NotificationCompat.Builder builder;
+    private final boolean[] observedAccounts = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
 
     public ImportingService() {
         super();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
+                continue;
+            }
+            observedAccounts[a] = true;
             NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.historyImportProgressChanged);
             NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.stickersImportProgressChanged);
         }
@@ -40,6 +45,10 @@ public class ImportingService extends Service implements NotificationCenter.Noti
         }
         NotificationManagerCompat.from(ApplicationLoader.applicationContext).cancel(5);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!observedAccounts[a]) {
+                continue;
+            }
+            observedAccounts[a] = false;
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.historyImportProgressChanged);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.stickersImportProgressChanged);
         }
@@ -51,7 +60,7 @@ public class ImportingService extends Service implements NotificationCenter.Noti
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.historyImportProgressChanged || id == NotificationCenter.stickersImportProgressChanged) {
-            if (!hasImportingStickers() && !hasImportingStickers()) {
+            if (!hasImportingStickers() && !hasImportingHistory()) {
                 stopSelf();
             }
         }
@@ -59,6 +68,9 @@ public class ImportingService extends Service implements NotificationCenter.Noti
 
     private boolean hasImportingHistory() {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!UserConfig.isAccountActivatedFast(a)) {
+                continue;
+            }
             if (SendMessagesHelper.getInstance(a).isImportingHistory()) {
                 return true;
             }
@@ -68,6 +80,9 @@ public class ImportingService extends Service implements NotificationCenter.Noti
 
     private boolean hasImportingStickers() {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!UserConfig.isAccountActivatedFast(a)) {
+                continue;
+            }
             if (SendMessagesHelper.getInstance(a).isImportingStickers()) {
                 return true;
             }

@@ -40,6 +40,8 @@ jmethodID jclass_ConnectionsManager_onPremiumFloodWait;
 jmethodID jclass_ConnectionsManager_onIntegrityCheckClassic;
 jmethodID jclass_ConnectionsManager_onCaptchaCheck;
 
+static void ensureDelegate(int32_t instanceNum);
+
 bool check_utf8(const char *data, size_t len);
 
 jlong getFreeBuffer(JNIEnv *env, jclass c, jint length) {
@@ -226,6 +228,7 @@ void setProxySettings(JNIEnv *env, jclass c, jint instanceNum, jstring address, 
     const char *passwordStr = env->GetStringUTFChars(password, 0);
     const char *secretStr = env->GetStringUTFChars(secret, 0);
 
+    ensureDelegate(instanceNum);
     ConnectionsManager::getInstance(instanceNum).setProxySettings(addressStr, (uint16_t) port, usernameStr, passwordStr, secretStr);
 
     if (addressStr != 0) {
@@ -243,6 +246,7 @@ void setProxySettings(JNIEnv *env, jclass c, jint instanceNum, jstring address, 
 }
 
 jint getConnectionState(JNIEnv *env, jclass c, jint instanceNum) {
+    ensureDelegate(instanceNum);
     return ConnectionsManager::getInstance(instanceNum).getConnectionState();
 }
 
@@ -306,6 +310,7 @@ jlong checkProxy(JNIEnv *env, jclass c, jint instanceNum, jstring address, jint 
         requestTimeFunc = env->NewGlobalRef(requestTimeFunc);
     }
 
+    ensureDelegate(instanceNum);
     jlong result = ConnectionsManager::getInstance(instanceNum).checkProxy(addressStr, (uint16_t) port, usernameStr, passwordStr, secretStr, [instanceNum, requestTimeFunc](int64_t time) {
         if (requestTimeFunc != nullptr) {
             jniEnv[instanceNum]->CallVoidMethod(requestTimeFunc, jclass_RequestTimeDelegate_run, time);
@@ -412,6 +417,24 @@ class Delegate : public ConnectiosManagerDelegate {
 
 };
 
+static Delegate sharedDelegate;
+
+static void ensureDelegate(int32_t instanceNum) {
+    if (instanceNum < 0 || instanceNum >= MAX_ACCOUNT_COUNT) {
+        instanceNum = 0;
+    }
+    static bool delegateSet[MAX_ACCOUNT_COUNT] = {};
+    static pthread_mutex_t delegateMutex = PTHREAD_MUTEX_INITIALIZER;
+    if (!delegateSet[instanceNum]) {
+        pthread_mutex_lock(&delegateMutex);
+        if (!delegateSet[instanceNum]) {
+            ConnectionsManager::getInstance(instanceNum).setDelegate(&sharedDelegate);
+            delegateSet[instanceNum] = true;
+        }
+        pthread_mutex_unlock(&delegateMutex);
+    }
+}
+
 void onHostNameResolved(JNIEnv *env, jclass c, jstring host, jlong address, jstring ip) {
     const char *ipStr = env->GetStringUTFChars(ip, 0);
     const char *hostStr = env->GetStringUTFChars(host, 0);
@@ -474,6 +497,7 @@ void init(JNIEnv *env, jclass c, jint instanceNum, jint version, jint layer, jin
     const char *installerIdStr = env->GetStringUTFChars(installerId, 0);
     const char *packageIdStr = env->GetStringUTFChars(packageId, 0);
 
+    ensureDelegate(instanceNum);
     ConnectionsManager::getInstance(instanceNum).init((uint32_t) version, layer, apiId, std::string(deviceModelStr), std::string(systemVersionStr), std::string(appVersionStr), std::string(langCodeStr), std::string(systemLangCodeStr), std::string(configPathStr), std::string(logPathStr), std::string(regIdStr), std::string(cFingerprintStr), std::string(installerIdStr), std::string(packageIdStr), timezoneOffset, userId, userPremium, true, enablePushConnection, hasNetwork, networkType, performanceClass);
 
     if (deviceModelStr != 0) {
@@ -512,14 +536,13 @@ void init(JNIEnv *env, jclass c, jint instanceNum, jint version, jint layer, jin
 }
 
 void setRustEngine(JNIEnv *env, jclass c, jint instanceNum, jboolean value) {
+    ensureDelegate(instanceNum);
     ConnectionsManager::getInstance(instanceNum).setRustEngineRequested(value);
 }
 
 void setJava(JNIEnv *env, jclass c, jboolean useJavaByteBuffers) {
     ConnectionsManager::useJavaVM(java, useJavaByteBuffers);
-    for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
-        ConnectionsManager::getInstance(a).setDelegate(new Delegate());
-    }
+    ensureDelegate(0);
 }
 
 static const char *ConnectionsManagerClassPathName = "org/telegram/tgnet/ConnectionsManager";

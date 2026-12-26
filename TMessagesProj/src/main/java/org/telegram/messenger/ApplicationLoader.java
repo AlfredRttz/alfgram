@@ -215,7 +215,7 @@ public class ApplicationLoader extends Application {
 
                     boolean isSlow = isConnectionSlow();
                     for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                        if (a > 0 && !UserConfig.getInstance(a).isClientActivated()) {
+                        if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
                             continue;
                         }
                         ConnectionsManager.getInstance(a).checkConnection();
@@ -253,6 +253,9 @@ public class ApplicationLoader extends Application {
         SharedConfig.loadConfig();
         SharedPrefsHelper.init(applicationContext);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
+            if (a > 0 && !UserConfig.hasConfigSlot(a)) {
+                continue;
+            }
             UserConfig.getInstance(a).loadConfig();
             if (a > 0 && !UserConfig.getInstance(a).isClientActivated()) {
                 continue;
@@ -279,7 +282,7 @@ public class ApplicationLoader extends Application {
 
         MediaController.getInstance();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
-            if (a > 0 && !UserConfig.getInstance(a).isClientActivated()) {
+            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
                 continue;
             }
             ContactsController.getInstance(a).checkAppAccount();
@@ -441,7 +444,7 @@ public class ApplicationLoader extends Application {
             } catch (Throwable ignore) {
             }
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                if (!UserConfig.getInstance(a).isClientActivated()) {
+                if (!UserConfig.isAccountActivatedFast(a)) {
                     continue;
                 }
                 try {

@@ -396,6 +396,9 @@ public class ContactsController extends BaseController {
                     Account acc = accounts[a];
                     boolean found = false;
                     for (int b = 0; b < UserConfig.MAX_ACCOUNT_COUNT; b++) {
+                        if (!UserConfig.isAccountActivatedFast(b)) {
+                            continue;
+                        }
                         TLRPC.User user = UserConfig.getInstance(b).getCurrentUser();
                         if (user != null) {
                             if (acc.name.equals("" + user.id)) {
@@ -442,6 +445,9 @@ public class ContactsController extends BaseController {
                 Account acc = accounts[a];
                 boolean found = false;
                 for (int b = 0; b < UserConfig.MAX_ACCOUNT_COUNT; b++) {
+                    if (!UserConfig.isAccountActivatedFast(b)) {
+                        continue;
+                    }
                     TLRPC.User user = UserConfig.getInstance(b).getCurrentUser();
                     if (user != null) {
                         if (acc.name.equals("" + user.id)) {
@@ -518,6 +524,9 @@ public class ContactsController extends BaseController {
                         for (int a = 0; a < accounts.length; a++) {
                             Account acc = accounts[a];
                             for (int b = 0; b < UserConfig.MAX_ACCOUNT_COUNT; b++) {
+                                if (!UserConfig.isAccountActivatedFast(b)) {
+                                    continue;
+                                }
                                 TLRPC.User user = UserConfig.getInstance(b).getCurrentUser();
                                 if (user != null) {
                                     if (acc.name.equals("" + user.id)) {

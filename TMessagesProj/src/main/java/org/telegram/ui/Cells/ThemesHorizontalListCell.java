@@ -816,6 +816,9 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
+                continue;
+            }
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.fileLoaded);
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.fileLoadFailed);
         }
@@ -825,6 +828,9 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
+                continue;
+            }
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.fileLoaded);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.fileLoadFailed);
         }
